@@ -47,10 +47,13 @@ export const TEST = {
 
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
-  rackMarginCm: 20, // rack corner sits this far from the charger point so the start spot stays free
+  rackGapCm: 30, // empty strip between the rack and the flight zone
   rackSide: 10, // 10 x 10 x 10 = 1000 slots
   rackSpacingCm: 12,
-  buildSpeedCmS: 120, // swarm flight speed while building the level (faster than the player drone)
+  buildSpeedCmS: 120, // top speed of the swarm while building the level (faster than the player drone)
+  easeGain: 2, // slows down near the target: speed = distance * gain, between min and top speed
+  minSpeedCmS: 15, // so a drone always arrives
+  staggerS: 2, // the last drone starts this long after the first (light-show feel)
   spacingCm: 10, // gap between drones in walls and lava
   hoop: { drones: 40, radiusCm: 30, color: 0x39ff6a },
   coinColor: 0xffd700,
