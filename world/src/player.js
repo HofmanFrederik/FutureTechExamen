@@ -42,6 +42,8 @@ export function createPlayer(scene, swarm) {
   const player = {
     id,
     isPlaying: () => path !== null,
+    // The green stripe goes along with the drone: hidden while the drone is swapped out of the start point.
+    hideStripe: () => (front.visible = false),
     battery: () => batteryNow, // % of the drone on screen, for the UI
     path: () => path, // the path being flown now (null = standing still)
     time: () => time, // seconds of that path flown so far

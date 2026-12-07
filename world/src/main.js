@@ -39,9 +39,10 @@ const RESULT = {
   'out-of-zone': 'Buiten de zone',
   'low-battery': 'Batterij bijna leeg: automatisch geland 🔋',
 };
+const swapText = (r) => (r.swap ? ` · drone gewisseld: ${r.swap.from}% → ${r.swap.to}%` : '');
 bar.querySelector('#go').onclick = () => {
   const r = runCommands(world, commands, 5);
-  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}`;
+  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}${swapText(r)}`;
 };
 bar.querySelector('#test').onclick = () => {
   const r = runTest(world, commands);
@@ -51,7 +52,7 @@ bar.querySelector('#test').onclick = () => {
 bar.querySelector('#other-route').onclick = () => {
   const changed = commands.map((c, i) => (i === 2 ? { ...c, cm: 60 } : c));
   const r = runCommands(world, changed, 5);
-  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}`;
+  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}${swapText(r)}`;
 };
 bar.querySelector('#go').addEventListener('click', () => clearTest(world));
 // switch between two levels: the swarm flies from the old shapes to the new ones
