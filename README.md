@@ -1,6 +1,6 @@
 # 🚁 Drone Academy
 
-**Kinderen programmeren een echte drone door een game-wereld gebouwd uit 1000 drones.**
+**Kinderen programmeren een drone door een game-wereld gebouwd uit 1000 drones.**
 
 Hackathon MCT Future Technologies 2026, challenge "Smart drones":
 *Make flying a drone smarter, safer or more fun, for someone who is not an expert pilot.*
@@ -11,22 +11,22 @@ Hackathon MCT Future Technologies 2026, challenge "Smart drones":
 Programmeren blijft abstract voor kinderen, en een drone besturen is te moeilijk voor wie geen pilot is.
 
 ## Oplossing
-Een webapp waarin **iemand** (leerkracht, ouder, medeleerling, ...) een level tekent op de gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de echte Crazyflie.
+Een webapp waarin **iemand** (leerkracht, ouder, medeleerling, ...) een level tekent op de gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de drone. De server is gebouwd om daarvoor een echte Crazyflie aan te sturen.
 
 ## Idee en demo
 | | Het level | De drone van de leerling |
 |---|---|---|
 | **Het eindproduct** | Echte drones hangen in de lucht en vormen het level | Echte drone vliegt erdoor |
-| **De demo op de hackathon** | **Gesimuleerd**: het grote scherm toont het level met virtuele drones | Echte Crazyflie |
+| **De demo op de hackathon** | **Gesimuleerd**: het grote scherm toont het level met virtuele drones | **Gesimuleerd**: een nep-drone |
 
-In de demo vliegt de Crazyflie dus door een lege ruimte; op het scherm zie je hem door het level vliegen.
+In de demo vliegt er dus geen echte drone: op het scherm zie je de nep-drone door het level vliegen.
 
 ## Hoe het werkt (demo)
 1. ✏️ **Level bouwen**: de levelbouwer scant een QR-code en sleept op de gsm hoepels, munten, lava, muren en een finish in de vliegzone.
 2. ✨ **De wereld bouwt zichzelf**: op het grote scherm vliegen 1000 virtuele drones naar hun plek en vormen het level, zoals de echte drones dat in het eindproduct zouden doen.
-3. 🧩 **Programmeren**: de leerling bouwt een route met blokjes. Missies leren stap voor stap volgorde, lussen en variabelen.
+3. 🧩 **Programmeren**: de leerling bouwt een route met blokjes. Missies leren stap voor stap volgorde, afstand, hoogte, draaien en lussen.
 4. 🎲 **1000x test**: 1000 kopieën vliegen de route met realistische drift. Resultaat: bv. "87% haalt de finish".
-5. 🚁 **Echte vlucht**: is de slaagkans hoog genoeg, dan vliegt de Crazyflie. Op het scherm zie je zijn echte positie door de virtuele wereld.
+5. 🚁 **Vlucht**: na een veilige testvlucht mag het programma naar de drone. Op het scherm zie je zijn positie in de virtuele wereld. In de demo is dat de nep-drone; met `DRONE=real` stuurt de server een Crazyflie aan.
 6. ⭐ **Score**: sterren, munten en een spook-drone van je vorige poging.
 
 ### Elementen in de wereld
@@ -161,7 +161,7 @@ Op de gsm: open `http://<ip-van-je-laptop>:5174` (zelfde wifi). `/ws` en `/api` 
 
 Een package toevoegen aan je eigen deel: `npm install <package> -w blocks` (vanuit de root).
 
-**Nodig**: Crazyflie 2.1, Crazyradio, (Flow deck voor positie), Python 3.10+, Node 20+.
+**Nodig**: Python 3.10+, Node 20+. Alleen voor een echte vlucht ook: Crazyflie 2.1, Crazyradio en een Flow deck voor positie.
 
 ## Tech stack
 Blockly · Three.js · FastAPI · WebSockets · cflib (Bitcraze)
