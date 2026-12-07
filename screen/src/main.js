@@ -48,7 +48,6 @@ const say = (text) => ($('feedback').textContent = text);
 
 let mission = null;
 let level = { zone: LIMITS.defaultZoneCm, items: [] };
-let editorLevel = null; // laatste level van de gsm, te spelen als "Uitdaging" en in "Vrij spel"
 // De server stuurt een nieuw scherm het laatst gevlogen level, ook als dat een missie was:
 // zo'n level is geen uitdaging van de gsm.
 const missionLevels = new Set(MISSIONS.map((m) => JSON.stringify(missionLevel(m))));
@@ -91,13 +90,13 @@ function selectMission(selected) {
   mission = selected;
   applyMission(workspace, mission); // juiste blokken + het bewaarde programma
   brief.show(mission);
-  const freeLevel = editorLevel ?? { zone: LIMITS.defaultZoneCm, items: [] };
+  const freeLevel = { zone: LIMITS.defaultZoneCm, items: [] }; // vrij spel = leeg veld
   // Een uitdaging staat al in zonecoördinaten (zoals de editor ze verstuurt).
   level = mission?.challenge ? mission.level : mission ? missionLevel(mission) : freeLevel;
   clearTest(world);
   loadLevel(world, level);
   $('legend').replaceChildren(createLegend(level)); // alleen wat in dit level staat
-  say(!mission && !editorLevel ? 'Teken een level op de gsm en verstuur het.' : '');
+  say('');
   render();
 }
 
@@ -143,8 +142,7 @@ function finishTest(outcome, program) {
     const options = { hasNext: Boolean(nextMission()), reason: problem };
     if (!flying()) result.show(score, mission, options);
   } else {
-    const finish = outcome.result === 'finish' ? 'Finish gehaald!' : 'Finish niet gehaald.';
-    say(`${problem ?? finish} Hoepels: ${outcome.hoops} · munten: ${outcome.coins}`);
+    say(problem ?? 'Veilig gevlogen!');
   }
   render();
 }
@@ -154,18 +152,19 @@ function startThousandTest() {
   const commands = readCommands();
   if (!commands || flying()) return;
   const { runs, summary } = runTest(world, commands);
-  // Vrij spel en uitdaging: winnen = door de finishring, dat telt world/ zelf.
-  if (!mission || mission.challenge) {
+  // Uitdaging: winnen = door de finishring, dat telt world/ zelf.
+  if (mission?.challenge) {
     say(`${runs}x getest: ${summary}.`);
     return;
   }
-  // In een missie telt landen op de finish: dat weet de samenvatting van world/ niet.
+  // Missie: op de finish landen. Vrij spel heeft geen finish, daar telt veilig vliegen.
   let passed = 0;
   for (let i = 0; i < runs; i++) {
     const outcome = simulate(commands, level, { rng: Math.random });
-    if (missionPassed(mission, level, outcome)) passed++;
+    if (mission ? missionPassed(mission, level, outcome) : isSafe(outcome.result)) passed++;
   }
-  say(`${runs}x getest: ${Math.round((passed / runs) * 100)}% haalt de missie.`);
+  const goal = mission ? 'haalt de missie' : 'vliegt veilig';
+  say(`${runs}x getest: ${Math.round((passed / runs) * 100)}% ${goal}.`);
 }
 
 function endFlightAfter(ms) {
@@ -229,8 +228,12 @@ const connection = createConnection({
         render();
       }
     }
-    if (type === MESSAGE_TYPES.level && !missionLevels.has(JSON.stringify(data))) {
-      editorLevel = data;
+    // Een level van de gsm heeft altijd een finish; het lege veld van vrij spel niet.
+    const fromPhone =
+      type === MESSAGE_TYPES.level &&
+      data.items.some((item) => item.type === 'finish') &&
+      !missionLevels.has(JSON.stringify(data));
+    if (fromPhone) {
       const { id } = map.setChallenge(data);
       if (flying()) say('Nieuw level ontvangen: kies na de vlucht "Uitdaging".');
       else map.select(id);
