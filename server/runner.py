@@ -11,6 +11,8 @@ async def execute(drone, command: dict) -> None:
     cm = command.get("cm", 0)
     if cmd != "takeoff" and not drone.flying:
         return  # zoals simulate(): niets beweegt vóór takeoff
+    if cmd == "takeoff" and drone.flying:
+        return  # zoals simulate(): al in de lucht
     if cmd == "takeoff":
         await drone.takeoff(config.TAKEOFF_CM)
     elif cmd == "land":

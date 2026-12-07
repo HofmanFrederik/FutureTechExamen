@@ -10,6 +10,7 @@ Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke 
     position -> {"x", "y", "z"}     # in cm, oorsprong = startplek
     flying -> bool                  # hangt de drone in de lucht?
     yaw -> float                    # kijkrichting in graden, 0 = +x, 90 = links
+    connected -> bool               # is de drone bereikbaar?
 """
 
 import config
@@ -17,7 +18,9 @@ import config
 
 def get_drone():
     if config.DRONE == "real":
-        raise NotImplementedError("Echte drone komt in issue #2/#6. Gebruik DRONE=fake.")
+        from drone.crazyflie import CrazyflieDrone
+
+        return CrazyflieDrone()
     from drone.fake import FakeDrone
 
     return FakeDrone()

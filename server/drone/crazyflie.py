@@ -1,0 +1,157 @@
+"""Issue #6: de echte Crazyflie, aangestuurd met de MotionCommander van cflib.
+
+Erft van FakeDrone: die houdt de positie bij en bepaalt hoelang elke beweging duurt. Hier sturen we
+daarnaast de echte motoren aan. Bewegen gebeurt met snelheden (start_linear_motion + stop), want die
+geven meteen de controle terug: zo kan de noodstop een beweging op elk moment onderbreken.
+Alleen take_off en het laatste stukje van land blokkeren; een noodlanding wacht daar eerst op.
+
+Start: $env:DRONE = "real"; python main.py   (andere drone: $env:RADIO_URI = "radio://...")
+"""
+
+import asyncio
+import logging
+import math
+import threading
+from contextlib import suppress
+
+import cflib.crtp
+import config
+from cflib.crazyflie import Crazyflie
+from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
+from cflib.positioning.motion_commander import MotionCommander
+
+from drone.fake import FakeDrone
+
+FIRST_STEP_M = 0.1  # take_off gaat eerst 10 cm omhoog (blokkeert), de rest via snelheid
+LAND_FINAL_CM = 5  # de laatste cm doet mc.land(), die zet daarna ook de motoren uit
+EMERGENCY_FACTOR = 3  # noodlanding gaat zoveel sneller dan normaal
+
+
+class CrazyflieDrone(FakeDrone):
+    name = "real"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.connected = False
+        self.scf: SyncCrazyflie | None = None
+        self.mc: MotionCommander | None = None
+        self.on_connection_lost = None  # main.py zet hier een functie in
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._blocking_task: asyncio.Future | None = None
+
+    @property
+    def flying(self) -> bool:
+        # Niet "z > 0": tijdens take_off is z nog 0, maar een noodstop moet dan wél landen.
+        return self.mc is not None
+
+    # ---------- verbinding ----------
+
+    async def connect(self) -> None:
+        self._loop = asyncio.get_running_loop()
+        print(f"🔌 Verbinden met {config.RADIO_URI} ...")
+        cflib_log = logging.getLogger("cflib")
+        cflib_log.setLevel(logging.CRITICAL)  # tracebacks tijdens het verbinden verbergen
+        try:
+            await asyncio.to_thread(self._connect)
+        except Exception as error:
+            print(f"❌ Geen verbinding met de drone: {str(error).strip().splitlines()[0]}")
+            print("   Crazyradio ingeplugd? Driver 'libusb-win32' via Zadig? Drone aan?")
+            return
+        finally:
+            cflib_log.setLevel(logging.ERROR)
+        self.connected = True
+        print("✅ Crazyflie verbonden, Flow deck gevonden")
+
+    def _connect(self) -> None:
+        cflib.crtp.init_drivers()
+        cf = Crazyflie()
+        cf.connection_lost.add_callback(self._on_link_lost)
+        scf = SyncCrazyflie(config.RADIO_URI, cf=cf)
+        scf.open_link()
+        flow_deck = threading.Event()
+        cf.param.add_update_callback(
+            group="deck", name="bcFlow2", cb=lambda _name, value: int(value) and flow_deck.set()
+        )
+        if not flow_deck.wait(timeout=5):
+            scf.close_link()
+            raise RuntimeError("Geen Flow deck gevonden: niet vliegen zonder positie en hoogte")
+        self.scf = scf
+
+    def _on_link_lost(self, _uri: str, message: str) -> None:
+        """Draait in een cflib-thread. Krijgt de drone niets meer binnen, dan stopt de firmware
+        zelf de motoren: landen kunnen we dan niet meer."""
+        print(f"📡 Radioverbinding weg: {message}")
+        self.connected = False
+        self.mc = None  # we kunnen niets meer sturen
+        self.z = 0.0  # we beschouwen de drone als neer
+        if self._loop and self.on_connection_lost:
+            self._loop.call_soon_threadsafe(self.on_connection_lost)
+
+    # ---------- vliegen ----------
+
+    async def takeoff(self, cm: float) -> None:
+        self.scf.cf.supervisor.send_arming_request(True)
+        await asyncio.sleep(1.0)  # zoals in de cflib-gids
+        self.mc = MotionCommander(self.scf, default_height=FIRST_STEP_M)
+        await self._blocking(self.mc.take_off)  # ±2 s positie resetten + 10 cm omhoog
+        self.z = FIRST_STEP_M * 100
+        await self.move(0, 0, cm - self.z)
+
+    async def move(self, forward: float, left: float, up: float) -> None:
+        distance = math.dist((0, 0, 0), (forward, left, up))
+        if distance == 0:
+            return
+        v = config.SPEED_CM_S / 100 / distance  # m/s per cm, in de richting van de beweging
+        self.mc.start_linear_motion(forward * v, left * v, up * v)
+        try:
+            await super().move(forward, left, up)  # wacht de juiste tijd, houdt positie bij
+        finally:
+            self._hold()
+
+    async def turn(self, deg: float) -> None:
+        self.mc.start_linear_motion(0, 0, 0, math.copysign(config.TURN_DEG_S, deg))
+        try:
+            await super().turn(deg)
+        finally:
+            self._hold()
+
+    async def land(self) -> None:
+        await self._land(config.SPEED_CM_S)
+
+    async def emergency_land(self) -> None:
+        await self._land(config.SPEED_CM_S * EMERGENCY_FACTOR)
+
+    async def _land(self, speed_cm_s: float) -> None:
+        await self._wait_blocking()  # bv. nog bezig met take_off
+        if self.mc is None:
+            return
+        if self.z > LAND_FINAL_CM:
+            self.mc.start_linear_motion(0, 0, -speed_cm_s / 100)
+            try:
+                await self._fly_to(self.x, self.y, LAND_FINAL_CM, speed=speed_cm_s)
+            finally:
+                self._hold()
+        await self._blocking(self.mc.land, speed_cm_s / 100)  # laatste cm + motoren uit
+        self.z = 0.0
+        self.mc = None
+        with suppress(Exception):
+            self.scf.cf.supervisor.send_arming_request(False)
+
+    # ---------- hulpjes ----------
+
+    def _hold(self) -> None:
+        """Stil blijven hangen (snelheid 0). Na een verbroken verbinding kan dat niet meer."""
+        if self.mc is not None:
+            with suppress(Exception):
+                self.mc.stop()
+
+    async def _blocking(self, function, *args) -> None:
+        """Blokkerende cflib-functie in een thread. Bij een noodstop loopt ze af, maar wachten
+        we er niet meer op; _wait_blocking() wacht er wel op voor de noodlanding begint."""
+        self._blocking_task = asyncio.ensure_future(asyncio.to_thread(function, *args))
+        await asyncio.shield(self._blocking_task)
+
+    async def _wait_blocking(self) -> None:
+        if self._blocking_task is not None and not self._blocking_task.done():
+            with suppress(Exception):
+                await self._blocking_task

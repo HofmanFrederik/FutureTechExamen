@@ -2,7 +2,8 @@
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
 Testpagina: http://localhost:8000
-TODO(Jarne): echte drone (+ auto-land bij radioverlies) (#2/#6), live positie (#7).
+Echte drone: $env:DRONE = "real"; python main.py
+TODO(Jarne): live positie (#7), batterij (#41).
 """
 
 import asyncio
@@ -37,6 +38,12 @@ async def broadcast(message: dict) -> None:
             clients.discard(client)  # client is al weg
 
 
+async def reconnect() -> bool:
+    """Opnieuw verbinden met de drone (bv. na radioverlies). Geeft True als het lukt."""
+    await drone.connect()
+    return drone.connected
+
+
 def here() -> tuple[float, float, float]:
     """Waar de drone nu staat (x, y t.o.v. de start) en waar hij naar kijkt."""
     return drone.position["x"], drone.position["y"], drone.yaw
@@ -53,8 +60,15 @@ async def send_positions() -> None:
         await asyncio.sleep(1 / config.POSITION_HZ)
 
 
+def on_connection_lost() -> None:
+    """Radio weg (echte drone): lopend programma stoppen. Landen kan niet meer,
+    de firmware stopt dan zelf de motoren."""
+    asyncio.create_task(runner.stop())
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    drone.on_connection_lost = on_connection_lost
     await drone.connect()
     positions = asyncio.create_task(send_positions())
     yield
@@ -65,8 +79,8 @@ app = FastAPI(title="Drone Academy", lifespan=lifespan)
 
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok", "drone": drone.name}
+def health() -> dict:
+    return {"status": "ok", "drone": drone.name, "connected": drone.connected}
 
 
 @app.get("/")
@@ -92,6 +106,9 @@ async def websocket(ws: WebSocket) -> None:
             elif message.get("type") == "run":
                 if runner.busy:
                     print("⚠ Er loopt al een programma, run genegeerd")
+                elif not drone.connected and not await reconnect():
+                    errors = ["De drone is niet verbonden"]
+                    await ws.send_text(json.dumps({"type": "error", "data": errors}))
                 elif errors := validate(message.get("data"), level, here()):
                     print(f"⛔ Programma geweigerd: {errors}")
                     await ws.send_text(json.dumps({"type": "error", "data": errors}))

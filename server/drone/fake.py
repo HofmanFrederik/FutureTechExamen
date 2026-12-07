@@ -11,6 +11,7 @@ import config
 
 class FakeDrone:
     name = "fake"
+    connected = True
 
     def __init__(self) -> None:
         self.x = self.y = self.z = 0.0
@@ -40,8 +41,12 @@ class FakeDrone:
         await self._fly_to(self.x + dx, self.y + dy, self.z + up)
 
     async def turn(self, deg: float) -> None:
-        await asyncio.sleep(abs(deg) / config.TURN_DEG_S)
-        self.yaw = (self.yaw + deg) % 360
+        """Draait in kleine stapjes, zodat de kijkrichting ook klopt na een noodstop."""
+        start = self.yaw
+        steps = max(1, round(abs(deg) / config.TURN_DEG_S * config.POSITION_HZ))
+        for i in range(1, steps + 1):
+            self.yaw = (start + deg * i / steps) % 360
+            await asyncio.sleep(1 / config.POSITION_HZ)
 
     async def land(self) -> None:
         await self._fly_to(self.x, self.y, 0)
