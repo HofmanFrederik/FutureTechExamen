@@ -2,7 +2,7 @@
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
 Testpagina: http://localhost:8000
-TODO(Jarne): validatie (#5), noodstop (#3), auto-land (#4), echte drone (#2/#6), live positie (#7).
+TODO(Jarne): validatie (#5), auto-land (#4), echte drone (#2/#6), live positie (#7).
 """
 
 import asyncio
@@ -75,7 +75,8 @@ async def websocket(ws: WebSocket) -> None:
         while True:
             message = json.loads(await ws.receive_text())
             if message.get("type") == "stop":
-                print("🛑 NOODSTOP ontvangen")  # TODO(#3): drone meteen laten landen
+                print("🛑 NOODSTOP ontvangen")
+                await runner.stop()
             elif message.get("type") == "level":
                 await broadcast(message)  # editor → grote scherm
             elif message.get("type") == "run":

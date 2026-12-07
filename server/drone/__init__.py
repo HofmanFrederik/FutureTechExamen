@@ -8,6 +8,7 @@ Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke 
     await land()
     await emergency_land()
     position -> {"x", "y", "z"}     # in cm, oorsprong = startplek
+    flying -> bool                  # hangt de drone in de lucht?
 """
 
 import config
