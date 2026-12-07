@@ -5,7 +5,9 @@ export const DRONE = {
   massG: 29,
   batteryMah: 250,
   baseCurrentMa: 2140, // at 29 g
-  speedCmS: 20,
+  speedCmS: 20, // keep equal to SPEED_CM_S in server/config.py
+  turnDegS: 90, // idem TURN_DEG_S
+  takeoffCm: 50, // idem TAKEOFF_CM
   driftCm: 15,
   chargeMin: 40,
   fleetSize: 1000,
@@ -19,8 +21,19 @@ export const DRONE = {
   },
 };
 
+// Path simulation and collision settings (same axes as the server: x forward, y LEFT, z up, yaw 0 = +x).
+export const SIM = {
+  stepCm: 2, // collision sampling distance along a path
+  lavaHitZCm: 20, // below this height over lava = burnt
+  wallThicknessCm: 5,
+  coinRadiusCm: 15,
+  emergencyLandFactor: 3, // STOP lands this many times faster than normal flight
+  ledColors: { blue: 0x4aa3ff, green: 0x39ff6a, red: 0xff3b30 },
+};
+
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
+  rackMarginCm: 20, // rack corner sits this far from the charger point so the start spot stays free
   rackSide: 10, // 10 x 10 x 10 = 1000 slots
   rackSpacingCm: 12,
   buildSpeedCmS: 120, // swarm flight speed while building the level (faster than the player drone)

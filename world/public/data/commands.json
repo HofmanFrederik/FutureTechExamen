@@ -1,0 +1,15 @@
+[
+  { "cmd": "takeoff" },
+  { "cmd": "up", "cm": 30 },
+  { "cmd": "forward", "cm": 80 },
+  { "cmd": "turn", "deg": 90 },
+  { "cmd": "forward", "cm": 130 },
+  { "cmd": "up", "cm": 60 },
+  { "cmd": "forward", "cm": 70 },
+  { "cmd": "turn", "deg": -90 },
+  { "cmd": "forward", "cm": 150 },
+  { "cmd": "turn", "deg": 90 },
+  { "cmd": "down", "cm": 100 },
+  { "cmd": "forward", "cm": 40 },
+  { "cmd": "land" }
+]
