@@ -45,6 +45,9 @@ export const TEST = {
   },
 };
 
+// The ghost of the previous attempt.
+export const GHOST = { color: 0xffffff, opacity: 0.35, trailOpacity: 0.2 };
+
 // The real drone shown next to the planned path.
 export const REAL = {
   color: 0xff9f0a,

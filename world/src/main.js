@@ -16,7 +16,7 @@ const commands = await (await fetch('/data/commands.json')).json();
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
 bar.innerHTML =
-  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="other">Ander level</button> <button id="real">Echte drone (nep)</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
+  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="other">Ander level</button> <button id="real">Echte drone (nep)</button> <button id="other-route">Andere route (x5)</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
 document.body.append(bar);
 
 const out = bar.querySelector('#out');
@@ -35,6 +35,12 @@ bar.querySelector('#go').onclick = () => {
 bar.querySelector('#test').onclick = () => {
   const r = runTest(world, commands);
   out.textContent = `${r.runs}x getest: ${r.summary}`;
+};
+// second attempt with a shorter first leg, so the ghost of the first attempt visibly flies a different line
+bar.querySelector('#other-route').onclick = () => {
+  const changed = commands.map((c, i) => (i === 2 ? { ...c, cm: 60 } : c));
+  const r = runCommands(world, changed, 5);
+  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}`;
 };
 bar.querySelector('#go').addEventListener('click', () => clearTest(world));
 // switch between two levels: the swarm flies from the old shapes to the new ones
