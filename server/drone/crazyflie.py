@@ -5,6 +5,10 @@ daarnaast de echte motoren aan. Bewegen gebeurt met snelheden (start_linear_moti
 geven meteen de controle terug: zo kan de noodstop een beweging op elk moment onderbreken.
 Alleen take_off en het laatste stukje van land blokkeren; een noodlanding wacht daar eerst op.
 
+Live positie (#7): het Flow deck meet stateEstimate.x/y/z/yaw. take_off zet die meting op nul, dus
+meet de drone t.o.v. waar hij opsteeg. We onthouden die plek en draaien de meting terug naar
+coördinaten t.o.v. de startplek, zodat ze kloppen met de nep-drone, de validatie en het scherm.
+
 Start: $env:DRONE = "real"; python main.py   (andere drone: $env:RADIO_URI = "radio://...")
 """
 
@@ -17,6 +21,7 @@ from contextlib import suppress
 import cflib.crtp
 import config
 from cflib.crazyflie import Crazyflie
+from cflib.crazyflie.log import LogConfig
 from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
 from cflib.positioning.motion_commander import MotionCommander
 
@@ -38,6 +43,17 @@ class CrazyflieDrone(FakeDrone):
         self.on_connection_lost = None  # main.py zet hier een functie in
         self._loop: asyncio.AbstractEventLoop | None = None
         self._blocking_task: asyncio.Future | None = None
+        self._measured: dict | None = None  # laatste meting van het Flow deck (cm, graden)
+        self._origin: tuple[float, float, float] | None = None  # x, y, yaw bij het opstijgen
+
+    @property
+    def position(self) -> dict[str, float]:
+        """Tijdens de vlucht de echte meting, anders de eigen boekhouding."""
+        real = self._real_pose()
+        if real is None:
+            return super().position
+        x, y, z, _yaw = real
+        return {"x": round(x, 1) + 0.0, "y": round(y, 1) + 0.0, "z": round(max(z, 0), 1) + 0.0}
 
     @property
     def flying(self) -> bool:
@@ -75,7 +91,29 @@ class CrazyflieDrone(FakeDrone):
         if not flow_deck.wait(timeout=5):
             scf.close_link()
             raise RuntimeError("Geen Flow deck gevonden: niet vliegen zonder positie en hoogte")
+        self._start_position_log(cf)
         self.scf = scf
+
+    def _start_position_log(self, cf: Crazyflie) -> None:
+        log = LogConfig(name="Positie", period_in_ms=round(1000 / config.POSITION_HZ))
+        for name in ("x", "y", "z", "yaw"):
+            log.add_variable(f"stateEstimate.{name}", "float")
+        try:
+            cf.log.add_config(log)
+        except (KeyError, AttributeError) as error:
+            print(f"⚠ Geen live positie (we schatten ze zelf): {error}")
+            return
+        log.data_received_cb.add_callback(self._on_position)
+        log.start()
+
+    def _on_position(self, _timestamp, data: dict, _log) -> None:
+        """Draait in een cflib-thread, ±10x per seconde. Meters → cm."""
+        self._measured = {
+            "x": data["stateEstimate.x"] * 100,
+            "y": data["stateEstimate.y"] * 100,
+            "z": data["stateEstimate.z"] * 100,
+            "yaw": data["stateEstimate.yaw"],
+        }
 
     def _on_link_lost(self, _uri: str, message: str) -> None:
         """Draait in een cflib-thread. Krijgt de drone niets meer binnen, dan stopt de firmware
@@ -83,7 +121,9 @@ class CrazyflieDrone(FakeDrone):
         print(f"📡 Radioverbinding weg: {message}")
         self.connected = False
         self.mc = None  # we kunnen niets meer sturen
+        self._sync()  # laatste meting bewaren
         self.z = 0.0  # we beschouwen de drone als neer
+        self._origin = self._measured = None
         if self._loop and self.on_connection_lost:
             self._loop.call_soon_threadsafe(self.on_connection_lost)
 
@@ -93,6 +133,8 @@ class CrazyflieDrone(FakeDrone):
         self.scf.cf.supervisor.send_arming_request(True)
         await asyncio.sleep(1.0)  # zoals in de cflib-gids
         self.mc = MotionCommander(self.scf, default_height=FIRST_STEP_M)
+        self._measured = None  # take_off zet de meting op nul
+        self._origin = (self.x, self.y, self.yaw)
         await self._blocking(self.mc.take_off)  # ±2 s positie resetten + 10 cm omhoog
         self.z = FIRST_STEP_M * 100
         await self.move(0, 0, cm - self.z)
@@ -107,6 +149,7 @@ class CrazyflieDrone(FakeDrone):
             await super().move(forward, left, up)  # wacht de juiste tijd, houdt positie bij
         finally:
             self._hold()
+            self._sync()
 
     async def turn(self, deg: float) -> None:
         self.mc.start_linear_motion(0, 0, 0, math.copysign(config.TURN_DEG_S, deg))
@@ -114,6 +157,7 @@ class CrazyflieDrone(FakeDrone):
             await super().turn(deg)
         finally:
             self._hold()
+            self._sync()
 
     async def land(self) -> None:
         await self._land(config.SPEED_CM_S)
@@ -132,12 +176,32 @@ class CrazyflieDrone(FakeDrone):
             finally:
                 self._hold()
         await self._blocking(self.mc.land, speed_cm_s / 100)  # laatste cm + motoren uit
+        self._sync()
         self.z = 0.0
         self.mc = None
+        self._origin = self._measured = None
         with suppress(Exception):
             self.scf.cf.supervisor.send_arming_request(False)
 
     # ---------- hulpjes ----------
+
+    def _real_pose(self) -> tuple[float, float, float, float] | None:
+        """Meting omgerekend naar coördinaten t.o.v. de startplek: (x, y, z, yaw)."""
+        measured, origin = self._measured, self._origin
+        if measured is None or origin is None:
+            return None
+        ox, oy, oyaw = origin
+        a = math.radians(oyaw)
+        mx, my = measured["x"], measured["y"]
+        x = ox + mx * math.cos(a) - my * math.sin(a)
+        y = oy + mx * math.sin(a) + my * math.cos(a)
+        return x, y, measured["z"], (oyaw + measured["yaw"]) % 360
+
+    def _sync(self) -> None:
+        """Eigen boekhouding gelijkzetten met de meting, zodat drift meetelt (validatie)."""
+        real = self._real_pose()
+        if real is not None:
+            self.x, self.y, self.z, self.yaw = real
 
     def _hold(self) -> None:
         """Stil blijven hangen (snelheid 0). Na een verbroken verbinding kan dat niet meer."""
