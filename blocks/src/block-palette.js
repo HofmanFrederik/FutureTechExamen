@@ -64,7 +64,7 @@ function addBlock(workspace, { type, fields }) {
   }
 }
 
-/** Gestippeld vak op de plek waar het volgende blokje komt. */
+/** Gestippeld vak onder Start: hier komt je eerste blokje. */
 function showDropZone(workspace) {
   const zone = Blockly.utils.dom.createSvgElement('g', {
     class: 'da-dropzone',
@@ -77,15 +77,13 @@ function showDropZone(workspace) {
 
   const update = async () => {
     await Blockly.renderManagement.finishQueuedRenders();
-    const connection = targetConnection(workspace, 'drone_move');
-    // Hangt er al iets (bv. "landen"), dan zou het vak eroverheen vallen.
-    const free = connection && !connection.targetBlock() && !workspace.isDragging();
-    zone.style.display = free ? '' : 'none';
-    if (!free) return;
-    const block = connection.getSourceBlock();
-    const inLoop = connection !== block.nextConnection;
-    const x = inLoop ? connection.x - 12 : block.getRelativeToSurfaceXY().x;
-    zone.setAttribute('transform', `translate(${x}, ${connection.y + 6})`);
+    // Alleen als hulp bij een leeg programma: er staat enkel een Start-blok.
+    const [block, ...others] = workspace.getAllBlocks(false);
+    const empty = block?.type === 'drone_start' && !others.length && !workspace.isDragging();
+    zone.style.display = empty ? '' : 'none';
+    if (!empty) return;
+    const { x } = block.getRelativeToSurfaceXY();
+    zone.setAttribute('transform', `translate(${x}, ${block.nextConnection.y + 6})`);
     workspace.getCanvas().append(zone); // na clear() staat het vak er niet meer
   };
   workspace.addChangeListener(update);
