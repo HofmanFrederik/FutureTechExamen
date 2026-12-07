@@ -1,5 +1,33 @@
 // Testpagina om /world los te ontwikkelen: npm run dev -w world
-import { createWorld, loadLevel } from './index.js';
+import { createWorld, loadLevel, runCommands, stopDrone } from './index.js';
 
 const world = createWorld(document.getElementById('world'));
 loadLevel(world, await (await fetch('/data/level.json')).json());
+const commands = await (await fetch('/data/commands.json')).json();
+
+const bar = document.createElement('div');
+bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
+bar.innerHTML =
+  '<button id="go">Vlieg (x5)</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
+document.body.append(bar);
+
+const out = bar.querySelector('#out');
+const RESULT = {
+  finish: 'Finish gehaald! 🏁',
+  'no-finish': 'Geen finish',
+  lava: 'Lava geraakt 🔥',
+  wall: 'Muur geraakt 🧱',
+  'too-high': 'Te hoog',
+  'out-of-zone': 'Buiten de zone',
+};
+bar.querySelector('#go').onclick = () => {
+  const r = runCommands(world, commands, 5);
+  out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}`;
+};
+bar.querySelector('#stop').onclick = () => stopDrone(world);
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    stopDrone(world);
+  }
+});
