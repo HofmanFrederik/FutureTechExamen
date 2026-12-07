@@ -137,6 +137,11 @@ export function setDronePosition(world, position) {
   return world.real.update({ x: world.start.x + x, y: world.start.y + y, z });
 }
 
+/** Battery of the real drone in % (null = unknown): shown as the colour of its LED. */
+export function setDroneBattery(world, pct) {
+  world.real.setBattery(pct);
+}
+
 /** 1000x test met drift: tekent de verspreide paden en geeft o.a. `finishPct` en `summary` ("87% haalt de finish, ...") terug. */
 export function runTest(world, commands, options) {
   const result = thousandTest(commands, world.level, options);
