@@ -136,6 +136,7 @@ export function createMissionMap(container, { onSelect, unlockAll = false }) {
 
 /**
  * Toont de opdracht van de gekozen missie, met een tip die je kan openklappen.
+ * Een klik op de titel klapt de opdracht dicht, zodat je de 3D-wereld beter ziet.
  * @param {HTMLElement} container
  * @returns {{ show: (mission: import('./missions.js').Mission | null) => void }}
  */
@@ -144,18 +145,40 @@ export function createMissionBrief(container) {
   box.className = 'da-brief';
   container.replaceChildren(box);
 
+  // Blijft zo staan als je van missie wisselt.
+  let open = true;
+
+  /** Titel als knop, met de rest van de opdracht eronder. */
+  const render = (name, ...content) => {
+    const title = document.createElement('h2');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'da-brief__toggle';
+    toggle.textContent = name;
+    title.append(toggle);
+    const body = document.createElement('div');
+    body.append(...content);
+    const update = () => {
+      body.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => {
+      open = !open;
+      update();
+    });
+    update();
+    box.replaceChildren(title, body);
+  };
+
   const show = (mission) => {
     if (!mission) {
-      const title = document.createElement('h2');
-      title.textContent = 'Vrij spel';
       const goal = document.createElement('p');
       goal.textContent = 'Alle blokjes zijn beschikbaar. Bouw wat je wil!';
-      box.replaceChildren(title, goal);
+      render('Vrij spel', goal);
       return;
     }
     const index = MISSIONS.indexOf(mission) + 1;
-    const title = document.createElement('h2');
-    title.textContent = mission.challenge ? mission.title : `Missie ${index}: ${mission.title}`;
+    const name = mission.challenge ? mission.title : `Missie ${index}: ${mission.title}`;
     const goal = document.createElement('p');
     goal.className = 'da-brief__goal';
     goal.textContent = mission.goal;
@@ -176,7 +199,7 @@ export function createMissionBrief(container) {
       item.append(star, ` ${text}`);
       stars.append(item);
     });
-    box.replaceChildren(title, goal, stars, hint);
+    render(name, goal, stars, hint);
   };
 
   show(null);
