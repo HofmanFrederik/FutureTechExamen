@@ -58,6 +58,11 @@ export const REAL = {
   minMoveCm: 1, // a new trail point only after the drone moved this far
 };
 
+// Green stripe on top of the player drone that shows the front. Sizes are factors of DRONE.size.x.
+export const PLAYER = {
+  stripe: { color: 0x33ff4d, length: 1, width: 0.07, height: 0.12 },
+};
+
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
   rackGapCm: 30, // empty strip between the rack and the flight zone

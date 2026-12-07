@@ -1,4 +1,6 @@
-import { DRONE, SIM } from './config/drone.js';
+import * as THREE from 'three';
+import { DRONE, PLAYER, SIM } from './config/drone.js';
+import { toThree } from './coords.js';
 import { createTrail } from './trail.js';
 
 // The player drone is the last instance of the swarm. It follows a path from simulate() over time
@@ -14,9 +16,26 @@ export function createPlayer(scene, swarm) {
   let points = [];
   let batteryNow = 100;
 
+  // Green stripe from the middle to the front of the player drone (not part of the shared swarm model).
+  const { stripe } = PLAYER;
+  const length = DRONE.size.x * stripe.length;
+  const bar = new THREE.Mesh(
+    new THREE.BoxGeometry(length, DRONE.size.y * stripe.height, DRONE.size.x * stripe.width),
+    new THREE.MeshBasicMaterial({ color: stripe.color }),
+  );
+  bar.position.x = length / 2;
+  const front = new THREE.Group();
+  front.add(bar);
+  front.visible = false; // until the drone first flies
+  scene.add(front);
+
   const show = (p, led) => {
     swarm.setPosition(id, p, p.yaw);
     swarm.setColor(id, SIM.ledColors[led]);
+    const t = toThree(p);
+    front.position.set(t.x, t.y + DRONE.size.y * 0.3, t.z);
+    front.rotation.y = THREE.MathUtils.degToRad(p.yaw);
+    front.visible = true;
   };
   const drawTrail = (pts) => trail.set(pts);
 
