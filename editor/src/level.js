@@ -1,64 +1,149 @@
-// Het level in de editor: elementen, standaardwaarden en grenzen. Alles in cm.
+// Het level in de editor: elementen, grenzen, voorbeelden en omzetten naar het contract. Alles in cm.
 //
-// Afspraken die niet in het contract-voorbeeld staan (afstemmen met world/):
-//  - x, y = middelpunt van het element, z = hoogte van het middelpunt
-//  - rot in graden, 0 = element loopt langs de x-as, positief = tegen de klok in (van boven)
-//  - lava: w = breedte (x), h = diepte (y)
-//  - muur: w = lengte, h = hoogte van de muur zelf
+// In de editor is x, y altijd het MIDDEN van een element (makkelijk slepen).
+// toContract() zet dat om naar wat world/ verwacht. Wijzigt world/, pas dan alleen die functie aan.
 import { LIMITS } from '@drone-academy/shared';
 
+export const ZONE = LIMITS.defaultZoneCm;
+export const START = { x: 20, y: 20 }; // gelijk aan startOf() in world/
+export const SNAP = 10;
 export const HOOP_RADIUS = 30;
-const MAX_Z = LIMITS.maxHeightCm;
+export const MAX_DRONES = 999; // 1000, min de drone van de speler
 
-/** Instelbare eigenschappen per type: [label, min, max]. */
-export const FIELDS = {
+/** Per type: naam, uitleg, beginwaarden en instelbare velden [label, min, max, stap]. */
+export const TYPES = {
   hoop: {
-    z: ['Hoogte', HOOP_RADIUS, MAX_Z - HOOP_RADIUS],
-    rot: ['Draaiing (°)', 0, 180],
+    name: 'Hoepel',
+    rule: 'Vlieg er dwars doorheen.',
+    defaults: { z: 80, rot: 0 },
+    fields: { z: ['Hoogte', HOOP_RADIUS, LIMITS.maxHeightCm - HOOP_RADIUS, 5] },
   },
-  coin: { z: ['Hoogte', 20, MAX_Z] },
-  lava: { w: ['Breedte', 20, 200], h: ['Diepte', 20, 200] },
+  coin: {
+    name: 'Munt',
+    rule: 'Raak hem aan voor punten.',
+    defaults: { z: 60 },
+    fields: { z: ['Hoogte', 20, LIMITS.maxHeightCm, 5] },
+  },
+  lava: {
+    name: 'Lava',
+    rule: 'Niet laag overvliegen!',
+    defaults: { w: 60, h: 60 },
+    fields: { w: ['Breedte', 20, 200, 10], h: ['Diepte', 20, 200, 10] },
+  },
   wall: {
-    w: ['Lengte', 20, 300],
-    h: ['Hoogte muur', 20, MAX_Z],
-    z: ['Hoogte midden', 10, MAX_Z],
-    rot: ['Draaiing (°)', 0, 180],
+    name: 'Muur',
+    rule: 'Vlieg eroverheen of eromheen.',
+    defaults: { w: 100, h: 80 },
+    fields: { w: ['Lengte', 20, 300, 10], h: ['Hoogte', 20, 140, 10] },
   },
-  finish: { z: ['Hoogte', 20, MAX_Z] },
+  finish: {
+    name: 'Finish',
+    rule: 'Vlieg door de boog om te winnen.',
+    defaults: { z: 60 }, // z = grootte (straal) van de boog; ruim boven de opstijghoogte
+    fields: { z: ['Grootte boog', 30, 140, 10] },
+  },
 };
 
-export const NAMES = {
-  hoop: 'Hoepel',
-  coin: 'Munt',
-  lava: 'Lava',
-  wall: 'Muur',
-  finish: 'Finish',
-};
+/** Halve breedte en diepte van het grondvlak. */
+export function halfSize(item) {
+  if (item.type === 'lava') return [item.w / 2, item.h / 2];
+  if (item.type === 'wall') return [item.w / 2, 0];
+  if (item.type === 'finish') return [item.z, 0];
+  return [0, 0];
+}
 
-const DEFAULTS = {
-  hoop: { z: 80, rot: 0 },
-  coin: { z: 60 },
-  lava: { w: 50, h: 50 },
-  wall: { w: 100, h: 80, z: 40, rot: 0 },
-  finish: { z: 50 },
-};
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const snap = (value) => Math.round(value / SNAP) * SNAP;
 
-export const newItem = (type, x, y) => ({ type, x, y, ...DEFAULTS[type] });
+/** Schuift een element op het raster en volledig binnen de vliegzone. */
+export function fitInZone(item) {
+  const [hx, hy] = halfSize(item);
+  item.x = clamp(snap(item.x), Math.min(hx, ZONE[0] / 2), Math.max(ZONE[0] - hx, ZONE[0] / 2));
+  item.y = clamp(snap(item.y), Math.min(hy, ZONE[1] / 2), Math.max(ZONE[1] - hy, ZONE[1] / 2));
+  return item;
+}
 
-export const emptyLevel = () => ({ zone: [...LIMITS.defaultZoneCm], items: [] });
+export const newItem = (type, x, y, values = {}) =>
+  fitInZone({ type, x, y, ...TYPES[type].defaults, ...values });
 
-/** Leest een bewaard level; ongeldige elementen vallen weg. */
-export function parseLevel(text) {
-  const level = emptyLevel();
+/** Leest bewaarde elementen; ongeldige vallen weg, waarden blijven binnen de grenzen. */
+export function parseItems(text) {
+  const items = [];
   try {
-    for (const item of JSON.parse(text).items) {
-      if (!Object.hasOwn(DEFAULTS, item.type)) continue;
-      const clean = newItem(item.type, item.x, item.y);
-      for (const key of Object.keys(DEFAULTS[item.type])) clean[key] = item[key];
-      if (Object.values(clean).slice(1).every(Number.isFinite)) level.items.push(clean);
+    for (const raw of JSON.parse(text)) {
+      if (!Object.hasOwn(TYPES, raw?.type)) continue;
+      const { defaults, fields } = TYPES[raw.type];
+      const values = {};
+      for (const key of Object.keys(defaults)) {
+        const value = Number.isFinite(raw[key]) ? raw[key] : defaults[key];
+        values[key] = fields[key] ? clamp(value, fields[key][1], fields[key][2]) : value;
+      }
+      if (Number.isFinite(raw.x) && Number.isFinite(raw.y)) {
+        items.push(newItem(raw.type, raw.x, raw.y, values));
+      }
     }
   } catch {
     // Niets of onleesbaar bewaard: begin met een leeg level.
   }
-  return level;
+  return items;
 }
+
+/** Zet de elementen om naar het level dat world/ tekent en simuleert. */
+export function toContract(items) {
+  return {
+    zone: [...ZONE],
+    items: items.map((item) => {
+      const { type, x, y, z, w, h, rot } = item;
+      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde; hoepel: rot = vliegrichting.
+      if (type === 'lava') return { type, x: x - w / 2, y: y - h / 2, w, h };
+      if (type === 'wall') return { type, x: x - w / 2, y, w, h };
+      if (type === 'hoop') return { type, x, y, z, rot: (rot + 90) % 360 };
+      return { type, x, y, z };
+    }),
+  };
+}
+
+/** Aantal virtuele drones dat world/ nodig heeft om het level te tekenen. */
+export function droneCount(items) {
+  const row = (length) => Math.floor(length / 10) + 1;
+  const count = {
+    hoop: () => 40,
+    coin: () => 1,
+    finish: () => 24,
+    lava: (item) => row(item.w) * row(item.h),
+    wall: (item) => row(item.w) * row(item.h),
+  };
+  return items.reduce((sum, item) => sum + count[item.type](item), 0);
+}
+
+export const EXAMPLES = [
+  {
+    name: 'Eerste vlucht',
+    text: 'Vooruit, draaien en naar de finish.',
+    items: [
+      newItem('hoop', 130, 20, { z: 50, rot: 90 }),
+      newItem('coin', 220, 120, { z: 50 }),
+      newItem('finish', 220, 230),
+    ],
+  },
+  {
+    name: 'Over de muur',
+    text: 'Stijg hoog genoeg om eroverheen te raken.',
+    items: [
+      newItem('wall', 110, 140, { w: 220, h: 70 }),
+      newItem('coin', 60, 140, { z: 120 }),
+      newItem('finish', 80, 250),
+    ],
+  },
+  {
+    name: 'Lavaveld',
+    text: 'Blijf hoog boven de lava en pak de munten.',
+    items: [
+      newItem('lava', 150, 140, { w: 140, h: 120 }),
+      newItem('coin', 100, 110, { z: 60 }),
+      newItem('coin', 190, 170, { z: 80 }),
+      newItem('hoop', 220, 220, { z: 70 }),
+      newItem('finish', 220, 270),
+    ],
+  },
+];

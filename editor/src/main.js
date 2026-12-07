@@ -1,256 +1,319 @@
 // Gsm-editor: npm run dev -w editor (bereikbaar op je netwerk-IP, poort 5174)
-import { message, MESSAGE_TYPES, serverUrl } from '@drone-academy/shared';
 import { checkLevel } from './check.js';
-import { emptyLevel, FIELDS, HOOP_RADIUS, NAMES, newItem, parseLevel } from './level.js';
+import { createConnection } from './connection.js';
+import {
+  droneCount,
+  EXAMPLES,
+  fitInZone,
+  MAX_DRONES,
+  newItem,
+  parseItems,
+  toContract,
+  TYPES,
+  ZONE,
+} from './level.js';
+import { createMap } from './map.js';
+import { drawSideView } from './side-view.js';
 
-const SNAP = 10; // cm
-const STORAGE_KEY = 'drone-academy-level';
-// Volgorde van tekenen: kleine elementen bovenaan, zodat je ze kan aanraken.
-const LAYERS = ['lava', 'wall', 'finish', 'hoop', 'coin'];
+const STORAGE_KEY = 'drone-academy-items';
+const HELP_KEY = 'drone-academy-help-seen';
 
 const $ = (id) => document.getElementById(id);
-const map = $('map');
+const create = (tag, properties = {}) => Object.assign(document.createElement(tag), properties);
+const icon = (type) => `<svg class="icon" aria-hidden="true"><use href="#i-${type}"/></svg>`;
 
-const level = parseLevel(localStorage.getItem(STORAGE_KEY));
-const [width, depth] = level.zone;
+let items = parseItems(localStorage.getItem(STORAGE_KEY));
 let selected = null;
 let problems = [];
+const history = []; // vorige toestanden, voor "ongedaan maken"
+let sent = null; // laatst bevestigde level
+let sendFailed = false;
+let showAllProblems = false;
 
-// ---------- Kaart (bovenaanzicht, start linksonder) ----------
-
-function svg(tag, attributes, parent) {
-  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  parent?.append(element);
-  return element;
-}
-
-function drawGrid() {
-  const grid = svg('g', { class: 'grid' }, map);
-  svg('rect', { x: 0, y: 0, width, height: depth, class: 'zone' }, grid);
-  for (let x = 50; x < width; x += 50) svg('line', { x1: x, y1: 0, x2: x, y2: depth }, grid);
-  for (let y = 50; y < depth; y += 50) {
-    svg('line', { x1: 0, y1: depth - y, x2: width, y2: depth - y }, grid);
-  }
-  svg('circle', { cx: 0, cy: depth, r: 9, class: 'start' }, grid);
-  svg('text', { x: 12, y: depth + 14 }, grid).textContent = 'start';
-  svg('text', { x: width, y: -7, 'text-anchor': 'end' }, grid).textContent =
-    `${width} × ${depth} cm`;
-}
-
-function drawShape(item, group) {
-  if (item.type === 'lava') {
-    svg('rect', { x: -item.w / 2, y: -item.h / 2, width: item.w, height: item.h }, group);
-  } else if (item.type === 'wall') {
-    svg('rect', { class: 'hit', x: -item.w / 2, y: -14, width: item.w, height: 28 }, group);
-    svg('rect', { x: -item.w / 2, y: -5, width: item.w, height: 10 }, group);
-  } else if (item.type === 'hoop') {
-    const r = HOOP_RADIUS;
-    svg('rect', { class: 'hit', x: -r, y: -16, width: 2 * r, height: 32 }, group);
-    svg('line', { x1: -r, y1: 0, x2: r, y2: 0 }, group);
-    svg('circle', { cx: -r, cy: 0, r: 6 }, group);
-    svg('circle', { cx: r, cy: 0, r: 6 }, group);
-  } else if (item.type === 'coin') {
-    svg('circle', { class: 'hit', r: 18 }, group);
-    svg('circle', { r: 9 }, group);
-  } else {
-    svg('circle', { r: 18 }, group);
-    svg('text', { 'text-anchor': 'middle', y: 7 }, group).textContent = '🏁';
-  }
-}
-
-const itemsLayer = () => map.querySelector('.items') ?? svg('g', { class: 'items' }, map);
-
-function drawItems() {
-  const layer = itemsLayer();
-  layer.replaceChildren();
-  const order = [...level.items].sort((a, b) => LAYERS.indexOf(a.type) - LAYERS.indexOf(b.type));
-  for (const item of order) {
-    const index = level.items.indexOf(item);
-    const bad = problems.some((problem) => problem.index === index);
-    const classes = ['item', item.type, item === selected && 'selected', bad && 'bad'];
-    // In SVG loopt y naar beneden en draait een hoek met de klok mee.
-    const group = svg(
-      'g',
-      {
-        class: classes.filter(Boolean).join(' '),
-        transform: `translate(${item.x} ${depth - item.y}) rotate(${-(item.rot ?? 0)})`,
-      },
-      layer,
-    );
-    group.dataset.index = index;
-    drawShape(item, group);
-  }
-}
-
-/** Positie van de vinger in level-coördinaten. */
-function pointerPosition(event) {
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-    map.getScreenCTM().inverse(),
-  );
-  return { x: point.x, y: depth - point.y };
-}
-
-const clamp = (value, max) => Math.min(max, Math.max(0, Math.round(value / SNAP) * SNAP));
-
-let drag = null;
-
-map.addEventListener('pointerdown', (event) => {
-  if (drag) return; // tweede vinger negeren
-  const group = event.target.closest('.item');
-  select(group ? level.items[group.dataset.index] : null);
-  if (!selected) return;
-  const { x, y } = pointerPosition(event);
-  drag = { id: event.pointerId, dx: selected.x - x, dy: selected.y - y };
-  map.setPointerCapture(event.pointerId);
+const map = createMap($('map'), {
+  onSelect: select,
+  onDragStart: remember,
+  onDrag(item, x, y) {
+    Object.assign(item, { x, y });
+    fitInZone(item);
+    render();
+  },
 });
 
-map.addEventListener('pointermove', (event) => {
-  if (drag?.id !== event.pointerId) return;
-  const { x, y } = pointerPosition(event);
-  selected.x = clamp(x + drag.dx, width);
-  selected.y = clamp(y + drag.dy, depth);
-  update();
+const connection = createConnection({
+  onChange: () => renderFooter(),
+  onResult(level) {
+    sent = level;
+    sendFailed = !level;
+    if (level) toast('Level staat op het grote scherm');
+    renderFooter();
+  },
 });
 
-for (const type of ['pointerup', 'pointercancel']) {
-  map.addEventListener(type, (event) => {
-    if (drag?.id === event.pointerId) drag = null;
-  });
+// ---------- Wijzigen ----------
+
+/** Bewaart de huidige toestand vóór een wijziging. */
+function remember() {
+  const state = JSON.stringify(items);
+  if (history.at(-1) !== state) history.push(state);
+  if (history.length > 50) history.shift();
 }
 
-// ---------- Toevoegen en aanpassen ----------
-
-/** Eerste vrije plek, beginnend in het midden van de zone. */
-function freeSpot() {
-  for (let n = 0; ; n++) {
-    const x = clamp(width / 2 + (n % 5) * 30, width);
-    const y = clamp(depth / 2 - Math.floor(n / 5) * 30, depth);
-    const taken = level.items.some((item) => item.x === x && item.y === y);
-    if (!taken || n >= 25) return [x, y];
-  }
-}
-
-function add(type) {
-  // Er is maar één finish: opnieuw tikken selecteert de bestaande.
-  const existing = type === 'finish' && level.items.find((item) => item.type === 'finish');
-  const item = existing || newItem(type, ...freeSpot());
-  if (!existing) level.items.push(item);
-  select(item);
+function undo() {
+  if (!history.length) return;
+  items = parseItems(history.pop());
+  select(null);
 }
 
 function select(item) {
-  selected = item;
-  showPanel();
-  update();
+  if (item !== selected) {
+    selected = item;
+    renderInspector();
+  }
+  render();
 }
 
-function showPanel() {
-  $('panel').hidden = !selected;
-  $('hint').hidden = Boolean(selected);
+/** Een vrije plek voor een nieuw element, vanaf het midden van de zone. */
+function freeSpot() {
+  const offsets = [0, 1, -1, 2, -2];
+  for (const dy of offsets) {
+    for (const dx of offsets) {
+      const x = ZONE[0] / 2 + dx * 50;
+      const y = ZONE[1] / 2 + dy * 50;
+      if (!items.some((item) => Math.hypot(item.x - x, item.y - y) < 40)) return [x, y];
+    }
+  }
+  return [ZONE[0] / 2, ZONE[1] / 2];
+}
+
+function add(type, position) {
+  // Er is maar één finish: opnieuw kiezen verplaatst of selecteert de bestaande.
+  const finish = type === 'finish' && items.find((item) => item.type === 'finish');
+  if (finish) {
+    if (position) {
+      remember();
+      fitInZone(Object.assign(finish, position));
+    }
+    select(finish);
+    return;
+  }
+  remember();
+  const item = position ? newItem(type, position.x, position.y) : newItem(type, ...freeSpot());
+  items.push(item);
+  select(item);
+}
+
+function remove() {
+  if (!selected) return;
+  remember();
+  items.splice(items.indexOf(selected), 1);
+  select(null);
+}
+
+function duplicate() {
+  remember();
+  const copy = fitInZone({ ...selected, x: selected.x + 40, y: selected.y - 40 });
+  items.push(copy);
+  select(copy);
+}
+
+function rotate() {
+  remember();
+  selected.rot = (selected.rot + 45) % 180;
+  render();
+}
+
+function replaceLevel(next, message) {
+  remember();
+  items = next.map((item) => ({ ...item }));
+  select(null);
+  toast(message);
+}
+
+// ---------- Tekenen ----------
+
+function render() {
+  problems = checkLevel(items);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  map.draw(items, selected, new Set(problems.map((problem) => problem.item)));
+  $('empty').hidden = items.length > 0;
+  $('undo').disabled = !history.length;
+  if (selected) drawSideView($('side-view'), selected);
+  renderFooter();
+}
+
+function renderInspector() {
+  $('inspector').hidden = !selected;
+  $('palette').hidden = Boolean(selected);
   if (!selected) return;
 
-  $('panel-title').textContent = NAMES[selected.type];
-  $('fields').replaceChildren(
-    ...Object.entries(FIELDS[selected.type]).map(([key, [label, min, max]]) => {
-      const row = document.createElement('label');
-      const input = document.createElement('input');
-      const value = document.createElement('output');
-      Object.assign(input, { type: 'range', min, max, step: key === 'rot' ? 15 : 5 });
-      input.value = selected[key];
-      value.textContent = selected[key];
-      input.addEventListener('input', () => {
-        selected[key] = Number(input.value);
-        value.textContent = input.value;
-        update();
-      });
-      row.append(label, input, value);
-      return row;
-    }),
-  );
+  const { name, rule, fields } = TYPES[selected.type];
+  $('inspector-icon').innerHTML = icon(selected.type);
+  $('inspector-title').textContent = name;
+  $('inspector-rule').textContent = rule;
+  $('rotate').hidden = selected.type !== 'hoop';
+  $('duplicate').hidden = selected.type === 'finish';
+  $('fields').replaceChildren(...Object.entries(fields).map(([key, field]) => slider(key, field)));
 }
 
-// ---------- Controleren, bewaren en versturen ----------
-
-let socket;
-let pending = null; // verstuurd level dat nog niet terugkwam van de server
-
-function setStatus(text) {
-  $('status').textContent = text;
+function slider(key, [label, min, max, step]) {
+  const row = create('label', { className: 'field' });
+  const head = create('span', { className: 'field-head' });
+  const value = create('output', { textContent: `${selected[key]} cm` });
+  const input = create('input', { type: 'range', min, max, step });
+  input.value = selected[key];
+  let changing = false;
+  input.addEventListener('input', () => {
+    if (!changing) remember(); // één stap "ongedaan maken" per veeg
+    changing = true;
+    selected[key] = Number(input.value);
+    fitInZone(selected);
+    value.textContent = `${input.value} cm`;
+    render();
+  });
+  input.addEventListener('change', () => (changing = false));
+  head.append(create('span', { textContent: label }), value);
+  row.append(head, input);
+  return row;
 }
 
-function update() {
-  problems = checkLevel(level);
-  const saved = JSON.stringify(level);
-  // Na een wijziging klopt de melding over het versturen niet meer.
-  if (saved !== localStorage.getItem(STORAGE_KEY)) setStatus('');
-  localStorage.setItem(STORAGE_KEY, saved);
-  drawItems();
+function renderFooter() {
+  const connected = connection.connected();
+  const level = JSON.stringify(toContract(items));
+  const isSent = sent === level;
 
-  const list = problems.length ? problems.map((p) => p.text) : ['✅ Level is haalbaar.'];
-  $('problems').replaceChildren(
-    ...[...new Set(list)].map((textContent) =>
-      Object.assign(document.createElement('li'), { textContent }),
-    ),
-  );
-  $('problems').classList.toggle('ok', !problems.length);
-  updateSendButton();
-}
+  $('connection').className = connected ? 'pill online' : 'pill offline';
+  $('connection').textContent = connected ? 'Verbonden' : 'Geen server';
 
-function updateSendButton() {
-  const connected = socket?.readyState === WebSocket.OPEN;
+  const drones = droneCount(items);
+  $('drones').textContent = `${drones} / ${MAX_DRONES} drones`;
+  $('meter').value = Math.min(drones, MAX_DRONES);
+
+  const status = $('status');
+  status.className = problems.length ? 'warning' : 'ready';
+  const list = showAllProblems ? problems : problems.slice(0, 1);
+  const rows = list.map((problem) => {
+    const button = create('button', { className: 'problem', textContent: problem.text });
+    button.disabled = !problem.item;
+    button.addEventListener('click', () => select(problem.item));
+    return button;
+  });
+  if (problems.length > 1) {
+    const more = create('button', {
+      className: 'more',
+      textContent: showAllProblems ? 'Minder tonen' : `Nog ${problems.length - 1} tonen`,
+    });
+    more.addEventListener('click', () => {
+      showAllProblems = !showAllProblems;
+      renderFooter();
+    });
+    rows.push(more);
+  }
+  if (!problems.length) {
+    let text = 'Level is haalbaar. Klaar om te versturen!';
+    if (!connected) text = 'Level is haalbaar, maar de server is niet bereikbaar.';
+    if (sendFailed) text = 'Geen antwoord van de server. Probeer opnieuw.';
+    if (isSent) text = 'Verstuurd! Kijk op het grote scherm.';
+    rows.push(create('p', { textContent: text }));
+  }
+  status.replaceChildren(...rows);
+
   $('send').disabled = !connected || problems.length > 0;
-  $('connection').textContent = connected ? '🟢 verbonden' : '🔴 geen server';
+  $('send').textContent = isSent ? 'Opnieuw versturen' : 'Naar het grote scherm';
 }
 
-/** Stuurt een level (zie contract) naar de server. */
-function sendLevel() {
-  if (checkLevel(level).length || socket.readyState !== WebSocket.OPEN) return;
-  const text = message(MESSAGE_TYPES.level, level);
-  socket.send(text);
-  setStatus('Versturen…');
-  clearTimeout(pending?.timer);
-  pending = {
-    data: JSON.stringify(level),
-    timer: setTimeout(() => setStatus('⚠️ Geen bevestiging van de server.'), 3000),
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+}
+
+// ---------- Knoppen ----------
+
+/** Onderdelen uit de balk: tikken voegt toe, slepen zet ze meteen op hun plek. */
+function setUpPalette(button) {
+  const type = button.dataset.add;
+  button.innerHTML = `${icon(type)}<span>${TYPES[type].name}</span>`;
+  let start = null;
+  let ghost = null;
+  let dragged = false;
+
+  const end = () => {
+    ghost?.remove();
+    ghost = null;
+    start = null;
   };
-}
 
-function connect() {
-  socket = new WebSocket(serverUrl());
-  socket.addEventListener('open', updateSendButton);
-  socket.addEventListener('close', () => {
-    updateSendButton();
-    setTimeout(connect, 2000);
+  button.addEventListener('pointerdown', (event) => {
+    start = [event.clientX, event.clientY];
+    dragged = false;
+    button.setPointerCapture(event.pointerId);
   });
-  // De server stuurt elk level naar iedereen, ook terug naar ons: dat is de bevestiging.
-  socket.addEventListener('message', (event) => {
-    const { type, data } = JSON.parse(event.data);
-    if (type !== MESSAGE_TYPES.level || JSON.stringify(data) !== pending?.data) return;
-    clearTimeout(pending.timer);
-    pending = null;
-    setStatus('🚀 Level verstuurd!');
+  button.addEventListener('pointermove', (event) => {
+    if (!start) return;
+    if (!ghost) {
+      if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 8) return;
+      dragged = true;
+      ghost = create('div', { className: 'ghost', innerHTML: icon(type) });
+      document.body.append(ghost);
+    }
+    ghost.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+  });
+  button.addEventListener('pointerup', (event) => {
+    const position = map.toLevel(event.clientX, event.clientY);
+    if (dragged && map.contains(position)) add(type, position);
+    end();
+  });
+  button.addEventListener('pointercancel', end);
+  // "click" werkt ook met het toetsenbord; na slepen telt hij niet mee.
+  button.addEventListener('click', () => {
+    if (!dragged) add(type);
+    dragged = false;
   });
 }
 
-for (const button of document.querySelectorAll('[data-add]')) {
-  button.addEventListener('click', () => add(button.dataset.add));
+document.querySelectorAll('[data-add]').forEach(setUpPalette);
+
+for (const example of EXAMPLES) {
+  const button = create('button', { className: 'example' });
+  button.append(
+    create('strong', { textContent: example.name }),
+    create('span', { textContent: example.text }),
+  );
+  button.addEventListener('click', () => {
+    $('examples').close();
+    replaceLevel(example.items, `Voorbeeld "${example.name}" geladen`);
+  });
+  $('example-list').append(button);
 }
 
-$('delete').addEventListener('click', () => {
-  level.items.splice(level.items.indexOf(selected), 1);
-  select(null);
-});
-
+$('undo').addEventListener('click', undo);
+$('open-examples').addEventListener('click', () => $('examples').showModal());
+$('open-help').addEventListener('click', () => $('help').showModal());
 $('clear').addEventListener('click', () => {
-  if (!confirm('Heel het level wissen?')) return;
-  level.items = emptyLevel().items;
-  select(null);
+  $('examples').close();
+  replaceLevel([], 'Level gewist');
+});
+$('done').addEventListener('click', () => select(null));
+$('rotate').addEventListener('click', rotate);
+$('duplicate').addEventListener('click', duplicate);
+$('delete').addEventListener('click', remove);
+$('send').addEventListener('click', () => {
+  if (checkLevel(items).length) return;
+  sent = null;
+  sendFailed = false;
+  connection.send(toContract(items));
+});
+$('help').addEventListener('close', () => localStorage.setItem(HELP_KEY, '1'));
+
+window.addEventListener('keydown', (event) => {
+  if (event.target.closest('input, dialog')) return;
+  if (event.key === 'Delete' || event.key === 'Backspace') remove();
+  if (event.key === 'z' && (event.ctrlKey || event.metaKey)) undo();
 });
 
-$('send').addEventListener('click', sendLevel);
-
-map.setAttribute('viewBox', `-20 -20 ${width + 40} ${depth + 40}`);
-drawGrid();
-connect();
-select(null);
+renderInspector();
+render();
+if (!localStorage.getItem(HELP_KEY)) $('help').showModal();
