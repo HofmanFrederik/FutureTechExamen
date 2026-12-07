@@ -7,6 +7,8 @@ import { createSwarm } from './swarm.js';
 import { levelTargets } from './level.js';
 import { simulate, startOf } from './simulate.js';
 import { createPlayer } from './player.js';
+import { createPathCloud } from './pathCloud.js';
+import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
 // The rack sits next to the charger point so the start spot of the drone stays free.
@@ -34,6 +36,7 @@ export function createWorld(container) {
   const swarm = createSwarm(scene);
   swarm.parkAll(...rackCorner(startOf({ items: [] })));
   const player = createPlayer(scene, swarm);
+  const cloud = createPathCloud(scene);
 
   const resize = () => {
     const { clientWidth, clientHeight } = container;
@@ -58,6 +61,7 @@ export function createWorld(container) {
     renderer,
     swarm,
     player,
+    cloud,
     start: startOf({ items: [] }),
     level: { items: [] },
   };
@@ -100,4 +104,16 @@ export function stopDrone(world) {
 export function setDronePosition(world, position) {
   const { x, y, z } = position;
   world.player.setPosition({ x: world.start.x + x, y: world.start.y + y, z });
+}
+
+/** 1000x test met drift: tekent de verspreide paden en geeft o.a. `finishPct` en `summary` ("87% haalt de finish, ...") terug. */
+export function runTest(world, commands, options) {
+  const result = thousandTest(commands, world.level, options);
+  world.cloud.show(result.paths);
+  return result;
+}
+
+/** Haalt de paden van de 1000x test weer weg. */
+export function clearTest(world) {
+  world.cloud.clear();
 }
