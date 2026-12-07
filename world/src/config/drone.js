@@ -89,6 +89,14 @@ export const SWARM = {
   coinColor: 0xffd700,
   lavaColor: 0xff3b30,
   lavaZCm: 5,
+  // Bubbling lava (looks only: simulate(), the 1000x test and the server keep the fixed lava height).
+  lava: {
+    bubbles: true, // false = all lava drones hang still
+    intervalS: 0.4, // every this many seconds a few drones start a bubble
+    count: 3,
+    liftCm: [6, 11], // min/max rise; lavaZCm + max stays under SIM.lavaHitZCm so what you see matches when you burn
+    durationS: [1.2, 2],
+  },
   wallColor: 0x4aa3ff,
   finishColor: 0xffffff,
   movingColor: 0xff9f0a, // every drone that is flying (building, swapping, going home): watch out
