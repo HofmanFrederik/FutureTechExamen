@@ -8,10 +8,13 @@ import {
   setDronePosition,
   stopDrone,
 } from './index.js';
+import { createFleetPanel } from './fleetPanel.js';
 
 const world = createWorld(document.getElementById('world'));
 loadLevel(world, await (await fetch('/data/level.json')).json());
 const commands = await (await fetch('/data/commands.json')).json();
+
+document.body.append(createFleetPanel(world));
 
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
