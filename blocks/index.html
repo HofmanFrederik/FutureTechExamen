@@ -18,6 +18,9 @@
         <button type="button" data-view="code" aria-pressed="false">Python</button>
       </div>
       <main id="blockly" class="page__workspace"></main>
+      <div class="page__done">
+        <button type="button" id="done" class="done-button">▶ Start de vlucht</button>
+      </div>
       <aside class="page__code">
         <h3>Jouw code in Python</h3>
         <div id="code"></div>
@@ -26,10 +29,7 @@
     </div>
     <dialog id="menu" class="menu">
       <h2>Menu</h2>
-      <h3>Test (tot de missiecheck #18 klaar is)</h3>
       <form method="dialog" class="menu__buttons">
-        <button id="success">✓ Simuleer: gelukt</button>
-        <button id="fail">✗ Simuleer: mislukt</button>
         <button id="reset">Voortgang wissen</button>
         <button>Sluiten</button>
       </form>

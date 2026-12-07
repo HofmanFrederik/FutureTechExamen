@@ -1,6 +1,8 @@
 // Testpagina om /blocks los te ontwikkelen: npm run dev:blocks
 import {
   applyMission,
+  checkMission,
+  checkProgram,
   countBlocks,
   countLoops,
   createCodePanel,
@@ -13,6 +15,7 @@ import {
   onCommandsChange,
   resetAttempts,
   resetProgress,
+  toCommands,
 } from './index.js';
 
 const workspace = createWorkspace(document.getElementById('blockly'));
@@ -22,6 +25,7 @@ const levelOutput = document.getElementById('level');
 const brief = createMissionBrief(document.getElementById('brief'));
 createCodePanel(document.getElementById('code'), workspace);
 
+const done = document.getElementById('done');
 let current = null;
 
 const map = createMissionMap(document.getElementById('map'), {
@@ -30,6 +34,8 @@ const map = createMissionMap(document.getElementById('map'), {
     applyMission(workspace, mission);
     brief.show(mission);
     levelOutput.textContent = mission ? JSON.stringify(mission.level, null, 2) : '(geen level)';
+    // In vrij spel is er niets na te kijken.
+    done.parentElement.hidden = !mission;
   },
 });
 
@@ -58,15 +64,27 @@ onCommandsChange(workspace, show);
 show([], null);
 map.select('eerste-vlucht');
 
-// Testknoppen: resultaat van de missiecheck nabootsen tot #18 klaar is.
-const attempt = (success) => {
+// "Start de vlucht": de vlucht nakijken en de sterren tonen.
+done.addEventListener('click', () => {
   if (!current) return;
-  const score = finishAttempt(workspace, current, success);
+  // Nog niet af: uitleggen wat er ontbreekt, dit telt niet als poging.
+  const program = checkProgram(workspace);
+  if (program.level !== 'ok') {
+    result.notice(program.text);
+    return;
+  }
+  let check;
+  try {
+    check = checkMission(current, toCommands(workspace));
+  } catch (error) {
+    check = { success: false, reason: error.message };
+  }
+  const score = finishAttempt(workspace, current, check.success);
   map.update(score.progress);
-  result.show(score, current, { hasNext: Boolean(nextMission()) });
-};
-document.getElementById('success').addEventListener('click', () => attempt(true));
-document.getElementById('fail').addEventListener('click', () => attempt(false));
+  const hasNext = Boolean(nextMission());
+  const reason = check.success && !hasNext ? 'Je hebt alle missies gedaan! 🎉' : check.reason;
+  result.show(score, current, { hasNext, reason });
+});
 document.getElementById('reset').addEventListener('click', () => {
   resetAttempts();
   map.update(resetProgress());

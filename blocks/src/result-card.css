@@ -146,3 +146,9 @@
 .da-result__button--primary:hover {
   background: #2fb9ea;
 }
+
+.da-result__notice {
+  margin: 12px 0 20px;
+  font-size: 17px;
+  line-height: 1.4;
+}
