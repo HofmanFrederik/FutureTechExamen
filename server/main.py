@@ -1,13 +1,14 @@
 """Drone Academy server: FastAPI + websocket.
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
-Testpagina: http://localhost:8000
+Dashboard: http://localhost:8000  (status, batterij, testvluchten, noodstop met spatie)
 Echte drone: $env:DRONE = "real"; python main.py
 """
 
 import asyncio
 import json
 import sys
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -27,6 +28,7 @@ drone = get_drone()
 runner = Runner(drone)
 clients: set[WebSocket] = set()
 level: dict | None = None  # laatste level van de editor: zone-check + voor nieuwe schermen
+last_error: str | None = None  # laatst geweigerde programma, voor het dashboard
 
 
 async def broadcast(message: dict) -> None:
@@ -115,13 +117,25 @@ app = FastAPI(title="Drone Academy", lifespan=lifespan)
 
 @app.get("/api/health")
 def health() -> dict:
+    """Status voor het scherm (drone, battery) en het dashboard (de rest)."""
     battery = None if drone.battery is None else round(drone.battery)
-    return {"status": "ok", "drone": drone.name, "connected": drone.connected, "battery": battery}
+    return {
+        "status": "ok",
+        "drone": drone.name,
+        "connected": drone.connected,
+        "battery": battery,
+        "flying": drone.flying,
+        "busy": runner.busy,
+        "position": drone.position,
+        "level": level is not None,
+        "clients": len(clients),
+        "last_error": last_error,
+    }
 
 
 @app.get("/")
-def test_page() -> FileResponse:
-    return FileResponse(Path(__file__).parent / "static" / "test.html")
+def dashboard() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
 
 
 async def receive(ws: WebSocket) -> dict | None:
@@ -135,6 +149,7 @@ async def receive(ws: WebSocket) -> dict | None:
 
 async def run(ws: WebSocket, commands) -> None:
     """Programma starten, of het scherm laten weten waarom het niet kan."""
+    global last_error
     if runner.busy:
         errors = ["De drone is nog bezig (vliegen of landen). Wacht even en probeer opnieuw."]
     elif not drone.connected and not await reconnect():
@@ -144,6 +159,7 @@ async def run(ws: WebSocket, commands) -> None:
         errors = validate(commands, level, here()) or battery_check(commands)
     if errors:
         print(f"⛔ Programma geweigerd: {errors}")
+        last_error = f"{time.strftime('%H:%M:%S')} · {' '.join(errors)}"
         await ws.send_text(json.dumps({"type": "error", "data": errors}))
     else:
         runner.start(commands, owner=ws)
@@ -155,7 +171,9 @@ async def websocket(ws: WebSocket) -> None:
     await ws.accept()
     clients.add(ws)
     try:
-        if level is not None:  # issue #64: nieuw/herladen scherm krijgt meteen het laatste level
+        # Nieuw/herladen scherm: meteen waar de drone staat en (issue #64) het laatste level.
+        await ws.send_text(json.dumps({"type": "position", "data": drone.position}))
+        if level is not None:
             await ws.send_text(json.dumps({"type": "level", "data": level}))
         while True:
             message = await receive(ws)
