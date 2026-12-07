@@ -93,7 +93,9 @@ Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant 
 { "type": "stop" }
 { "type": "level",    "data": { /* level */ } }
 { "type": "position", "data": { "x": 0, "y": 0, "z": 0 } }
+{ "type": "error",    "data": [ "De drone zou 250 cm hoog vliegen, maximum is 150 cm" ] }
 ```
+`error` gaat van de server naar het scherm dat een `run` stuurde: het programma vliegt niet, `data` zegt waarom.
 
 ---
 
