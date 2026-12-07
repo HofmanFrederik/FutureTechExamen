@@ -76,7 +76,7 @@ export function createResultCard({ onRetry, onNext } = {}) {
 
     const actions = document.createElement('div');
     actions.className = 'da-result__actions';
-    actions.append(button('Opnieuw', 'secondary', onRetry));
+    actions.append(button(score.success ? 'Sluiten' : 'Opnieuw', 'secondary', onRetry));
     // Na een uitdaging is er geen "volgende missie".
     if (score.success && hasNext && !mission.challenge)
       actions.append(button('Volgende missie', 'primary', onNext));
