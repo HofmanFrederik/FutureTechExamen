@@ -114,6 +114,7 @@ async def watch_battery() -> None:
 async def lifespan(_app: FastAPI):
     drone.on_connection_lost = on_connection_lost
     drone.on_obstacle = on_obstacle
+    drone.level_of = lambda: level
     await drone.connect()
     tasks = [asyncio.create_task(send_positions()), asyncio.create_task(watch_battery())]
     yield
