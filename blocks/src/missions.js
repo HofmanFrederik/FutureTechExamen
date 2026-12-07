@@ -4,11 +4,11 @@
 // Afspraken voor de coördinaten in deze levels (afstemmen met Elian en Jarne):
 //   - oorsprong (0,0,0) = startplek van de drone, alles in cm
 //   - de drone kijkt bij de start naar +x: "vooruit" = +x, "links" = +y, "omhoog" = +z
-//   - opstijgen brengt de drone naar 30 cm hoogte (standaard van cflib MotionCommander)
+//   - opstijgen brengt de drone naar 50 cm hoogte (zoals TAKEOFF_CM in server/config.py)
 // Met die afspraken is de oplossing bij elke missie haalbaar binnen de zone en onder 150 cm.
 
 /** Hoogte na opstijgen, in cm. */
-export const TAKEOFF_HEIGHT_CM = 30;
+export const TAKEOFF_HEIGHT_CM = 50;
 
 /**
  * @typedef {object} Mission
@@ -83,9 +83,9 @@ export const MISSIONS = Object.freeze([
     level: {
       zone: [300, 300],
       items: [
-        { type: 'coin', x: 100, y: 0, z: 30 },
-        { type: 'coin', x: 100, y: 100, z: 30 },
-        { type: 'coin', x: 0, y: 100, z: 30 },
+        { type: 'coin', x: 100, y: 0, z: 50 },
+        { type: 'coin', x: 100, y: 100, z: 50 },
+        { type: 'coin', x: 0, y: 100, z: 50 },
         { type: 'finish', x: 0, y: 0, z: 0 },
       ],
     },
@@ -102,9 +102,9 @@ export const MISSIONS = Object.freeze([
     level: {
       zone: [300, 300],
       items: [
-        { type: 'coin', x: 100, y: 0, z: 30 },
-        { type: 'coin', x: 100, y: 100, z: 30 },
-        { type: 'coin', x: 0, y: 100, z: 30 },
+        { type: 'coin', x: 100, y: 0, z: 50 },
+        { type: 'coin', x: 100, y: 100, z: 50 },
+        { type: 'coin', x: 0, y: 100, z: 50 },
         { type: 'finish', x: 0, y: 0, z: 0 },
       ],
     },

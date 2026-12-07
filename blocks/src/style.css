@@ -41,6 +41,8 @@ body {
   grid-area: workspace;
   min-width: 0;
   min-height: 0;
+  padding: 12px;
+  background: var(--da-surface);
 }
 
 .layout__panel {
@@ -138,7 +140,7 @@ pre {
     height: 65vh;
     height: 65dvh;
     min-height: 360px;
-    border-block: 1px solid var(--da-border);
+    padding: 8px;
   }
 
   .layout__panel {

@@ -1,13 +1,16 @@
 // Testpagina om /blocks los te ontwikkelen: npm run dev:blocks
 import {
   applyMission,
-  completeMission,
   countBlocks,
   countLoops,
   createMissionBrief,
   createMissionMap,
+  createResultCard,
   createWorkspace,
+  finishAttempt,
+  MISSIONS,
   onCommandsChange,
+  resetAttempts,
   resetProgress,
 } from './index.js';
 
@@ -28,6 +31,17 @@ const map = createMissionMap(document.getElementById('map'), {
   },
 });
 
+const nextMission = () => MISSIONS[MISSIONS.indexOf(current) + 1] ?? null;
+
+const result = createResultCard({
+  // Opnieuw: blokjes laten staan zodat de leerling kan verbeteren.
+  onRetry() {},
+  onNext() {
+    const next = nextMission();
+    if (next) map.select(next.id);
+  },
+});
+
 const show = (commands, error) => {
   if (error) {
     output.textContent = `⚠️ ${error.message}`;
@@ -42,14 +56,17 @@ onCommandsChange(workspace, show);
 show([], null);
 map.select('eerste-vlucht');
 
-// Testknoppen: missie als gehaald markeren tot de echte check (#18) er is.
-document.querySelectorAll('[data-stars]').forEach((button) => {
-  button.addEventListener('click', () => {
-    if (!current) return;
-    map.update(completeMission(current.id, Number(button.dataset.stars)));
-  });
-});
+// Testknoppen: resultaat van de missiecheck nabootsen tot #18 klaar is.
+const attempt = (success) => {
+  if (!current) return;
+  const score = finishAttempt(workspace, current, success);
+  map.update(score.progress);
+  result.show(score, current, { hasNext: Boolean(nextMission()) });
+};
+document.getElementById('success').addEventListener('click', () => attempt(true));
+document.getElementById('fail').addEventListener('click', () => attempt(false));
 document.getElementById('reset').addEventListener('click', () => {
+  resetAttempts();
   map.update(resetProgress());
   map.select('eerste-vlucht');
 });
