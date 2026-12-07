@@ -29,6 +29,7 @@ runner = Runner(drone)
 clients: set[WebSocket] = set()
 level: dict | None = None  # laatste level van de editor: zone-check + voor nieuwe schermen
 last_error: str | None = None  # laatst geweigerde programma, voor het dashboard
+fleet: dict | None = None  # batterij van de zwerm, door het grote scherm gestuurd (enkel voor het dashboard)
 
 
 async def broadcast(message: dict) -> None:
@@ -130,12 +131,29 @@ def health() -> dict:
         "level": level is not None,
         "clients": len(clients),
         "last_error": last_error,
+        "fleet": fleet,
     }
 
 
 @app.get("/")
 def dashboard() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
+
+
+def clean_fleet(data) -> dict | None:
+    """Batterij van de zwerm uit een `fleet`-bericht, of None als het formaat niet klopt."""
+    if not isinstance(data, dict):
+        return None
+    battery, active = data.get("battery"), data.get("active")
+    numbers = isinstance(battery, list) and all(
+        isinstance(x, int | float) and not isinstance(x, bool) for x in battery
+    )
+    if not numbers or len(battery) > config.FLEET_MAX or not isinstance(active, list):
+        return None
+    return {
+        "battery": [min(100, max(0, round(x))) for x in battery],
+        "active": [i for i in active if isinstance(i, int) and 0 <= i < len(battery)],
+    }
 
 
 async def receive(ws: WebSocket) -> dict | None:
@@ -167,7 +185,7 @@ async def run(ws: WebSocket, commands) -> None:
 
 @app.websocket("/ws")
 async def websocket(ws: WebSocket) -> None:
-    global level
+    global level, fleet
     await ws.accept()
     clients.add(ws)
     try:
@@ -187,6 +205,8 @@ async def websocket(ws: WebSocket) -> None:
                 await broadcast(message)  # editor → grote scherm
             elif kind == "run":
                 await run(ws, message.get("data"))
+            elif kind == "fleet":
+                fleet = clean_fleet(message.get("data")) or fleet
             else:
                 print(f"⚠ Onbekend bericht genegeerd: {str(message)[:80]}")
     except WebSocketDisconnect:

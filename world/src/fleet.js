@@ -108,6 +108,11 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
       }
     },
     isActive: (i) => role[i] === ACTIVE,
+    /** Battery of every drone in the fleet (rounded %) and the numbers of the drones hanging in the level. */
+    snapshot() {
+      const battery = Array.from(this.battery.subarray(0, free), Math.round);
+      return { battery, active: battery.flatMap((_, i) => (role[i] === ACTIVE ? [i] : [])) };
+    },
     /** Lowest battery among the drones holding a place (100 without any). */
     lowestActive() {
       let low = 100;

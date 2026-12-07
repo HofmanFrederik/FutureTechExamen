@@ -150,6 +150,11 @@ export function runTest(world, commands, options) {
   return result;
 }
 
+/** Battery of every swarm drone, for the dashboard: {battery: number[] (%), active: number[] (in the level)}. */
+export function fleetStatus(world) {
+  return world.fleet.snapshot();
+}
+
 /** Haalt de paden van de 1000x test weer weg. */
 export function clearTest(world) {
   world.cloud.clear();

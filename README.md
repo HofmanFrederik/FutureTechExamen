@@ -94,8 +94,10 @@ Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant 
 { "type": "level",    "data": { /* level */ } }
 { "type": "position", "data": { "x": 0, "y": 0, "z": 0 } }
 { "type": "error",    "data": [ "De drone zou 250 cm hoog vliegen, maximum is 150 cm" ] }
+{ "type": "fleet",    "data": { "battery": [87, 64, /* % per drone van de zwerm */], "active": [3, 17] } }
 ```
 `error` gaat van de server naar het scherm dat een `run` stuurde: het programma vliegt niet, `data` zegt waarom.
+`fleet` gaat van het grote scherm naar de server (enkel voor het dashboard): `battery` = percentage per drone, `active` = nummers van de drones die in het level hangen.
 
 ---
 
