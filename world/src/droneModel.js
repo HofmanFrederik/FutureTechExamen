@@ -25,6 +25,12 @@ export function createDroneModel() {
     arm(Math.PI / 4),
     arm(-Math.PI / 4),
     part(new THREE.SphereGeometry(width * 0.045, 8, 6), BODY, [width * 0.12, height * 0.3, 0]), // LED
+    // Arrow on top pointing to the front (+x), so kids see which way "forward" is.
+    part(new THREE.ConeGeometry(width * 0.13, width * 0.4, 8).rotateZ(-Math.PI / 2), BODY, [
+      width * 0.26,
+      height * 0.3,
+      0,
+    ]),
   ];
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
