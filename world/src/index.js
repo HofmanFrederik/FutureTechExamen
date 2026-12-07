@@ -65,7 +65,7 @@ export function createWorld(container) {
     controls.update();
     player.update(dt);
     ghost.update(dt);
-    fleet.update(dt);
+    fleet.update(dt, player.isPlaying());
     world.collector.update();
     world.bubbles.update(dt);
     swarm.update(dt);
