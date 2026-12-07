@@ -33,7 +33,7 @@ function hits(item, x, y, z) {
 }
 
 /** Zoekt vanaf de startplek alle rasterpunten die de drone kan bereiken. */
-function reachableFrom(obstacles) {
+function reachableFrom(obstacles, start) {
   const nx = ZONE[0] / STEP + 1;
   const ny = ZONE[1] / STEP + 1;
   const nz = (LIMITS.maxHeightCm - MIN_Z) / STEP + 1;
@@ -48,7 +48,7 @@ function reachableFrom(obstacles) {
     queue.push([i, j, k]);
   };
 
-  visit(START.x / STEP, START.y / STEP, (TAKEOFF_Z - MIN_Z) / STEP);
+  visit(Math.round(start.x / STEP), Math.round(start.y / STEP), (TAKEOFF_Z - MIN_Z) / STEP);
   for (let n = 0; n < queue.length; n++) {
     const [i, j, k] = queue[n];
     visit(i + 1, j, k);
@@ -95,8 +95,9 @@ export function checkLevel(items) {
     problems.push({ text: 'Zet nog een finish in het level.' });
   }
 
+  const start = items.find((item) => item.type === 'charger') ?? START;
   const obstacles = items.filter((item) => item.type === 'lava' || item.type === 'wall');
-  const onStart = obstacles.find((item) => hits(item, START.x, START.y, MIN_Z));
+  const onStart = obstacles.find((item) => hits(item, start.x, start.y, MIN_Z));
   if (onStart) {
     problems.push({
       text: 'Maak de startplek vrij: de drone moet kunnen opstijgen.',
@@ -114,7 +115,7 @@ export function checkLevel(items) {
   // Bij een bezette startplek is niets bereikbaar: toon dan alleen die ene melding.
   if (onStart) return problems;
 
-  const reachable = reachableFrom(obstacles);
+  const reachable = reachableFrom(obstacles, start);
   for (const item of items) {
     if (!targets(item).every(reachable)) {
       problems.push({

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LIMITS } from '@drone-academy/shared';
-import { HOOP_RADIUS, START, TYPES, ZONE } from './level.js';
+import { HOOP_RADIUS, TYPES, ZONE } from './level.js';
 
 const [WIDTH, DEPTH] = ZONE;
 const CEILING = LIMITS.maxHeightCm;
@@ -72,6 +72,13 @@ function buildItem(item) {
   } else if (item.type === 'coin') {
     add(new THREE.CylinderGeometry(10, 10, 3, 24), MATERIALS.coin, item.z).rotation.x = Math.PI / 2;
     add(new THREE.SphereGeometry(16, 8, 6), MATERIALS.hit, item.z);
+  } else if (item.type === 'charger') {
+    // Startplek: blauw schijfje met een pijl naar +x (de kijkrichting van de drone).
+    add(new THREE.CylinderGeometry(13, 13, 2, 24), MATERIALS.start, 1);
+    const arrow = add(new THREE.ConeGeometry(5, 10, 12), MATERIALS.start, 1);
+    arrow.rotation.z = -Math.PI / 2;
+    arrow.position.x = 20;
+    add(new THREE.CylinderGeometry(22, 22, 8, 16), MATERIALS.hit, 4);
   } else if (item.type === 'lava') {
     add(new THREE.BoxGeometry(item.w, 4, item.h), MATERIALS.lava, 2);
   } else if (item.type === 'wall') {
@@ -128,16 +135,7 @@ function buildZone(scene) {
     new THREE.LineBasicMaterial({ color: 0x9aa5b1, transparent: true, opacity: 0.5 }),
   );
   box.position.copy(at(WIDTH / 2, DEPTH / 2, CEILING / 2));
-
-  // Startplek: blauw schijfje met een pijl naar +x.
-  const start = new THREE.Group();
-  start.position.copy(at(START.x, START.y));
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 2, 24), MATERIALS.start);
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(5, 10, 12), MATERIALS.start);
-  arrow.rotation.z = -Math.PI / 2;
-  arrow.position.set(20, 1, 0);
-  start.add(pad, arrow);
-  scene.add(floor, grid, box, start);
+  scene.add(floor, grid, box);
 }
 
 /**

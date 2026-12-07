@@ -1,9 +1,9 @@
 // De kaart: bovenaanzicht van de vliegzone. Start linksonder, x naar rechts, y naar boven.
-import { halfSize, HOOP_RADIUS, START, ZONE } from './level.js';
+import { halfSize, HOOP_RADIUS, ZONE } from './level.js';
 
 const [WIDTH, DEPTH] = ZONE;
 // Volgorde van tekenen: kleine elementen bovenaan, zodat je ze kan aanraken.
-const LAYERS = ['lava', 'wall', 'finish', 'hoop', 'coin'];
+const LAYERS = ['lava', 'wall', 'charger', 'finish', 'hoop', 'coin'];
 
 export function svg(tag, attributes = {}, parent) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -53,10 +53,12 @@ function drawBackground(root) {
   for (let m = 100; m <= DEPTH; m += 100) {
     text(grid, `${m / 100} m`, { x: -6, y: DEPTH - m + 3, class: 'axis', 'text-anchor': 'end' });
   }
+}
 
-  // Startplek: de drone kijkt naar rechts (+x).
-  const start = svg('g', { transform: `translate(${START.x} ${DEPTH - START.y})` }, root);
-  start.classList.add('start');
+/** Startplek: de drone kijkt naar rechts (+x). */
+function drawStart(group) {
+  const start = svg('g', { class: 'start' }, group);
+  svg('circle', { r: 20, class: 'hit' }, start);
   svg('circle', { r: 13, class: 'pad' }, start);
   svg('path', { d: 'M-6 -6L6 6M-6 6L6 -6', class: 'arms' }, start);
   for (const [cx, cy] of [
@@ -68,12 +70,13 @@ function drawBackground(root) {
     svg('circle', { cx, cy, r: 3.5, class: 'rotor' }, start);
   }
   svg('path', { d: 'M16 -5L24 0L16 5Z', class: 'heading' }, start);
-  text(start, 'start', { y: -17, class: 'axis', 'text-anchor': 'middle' });
 }
 
 function drawShape(item, group) {
   const [hx, hy] = halfSize(item);
-  if (item.type === 'lava') {
+  if (item.type === 'charger') {
+    drawStart(group);
+  } else if (item.type === 'lava') {
     svg('rect', { x: -hx, y: -hy, width: 2 * hx, height: 2 * hy, rx: 6, class: 'shape' }, group);
     for (let y = -hy + 14; y < hy - 4; y += 20) {
       let d = `M${-hx + 6} ${y}`;
@@ -119,6 +122,7 @@ function heightLabel(item) {
   // Bij een finish is z de grootte van de ring: enkel een label als hij zweeft.
   if (item.type === 'finish') return item.lift ? `${item.lift} cm` : '';
   if (item.type === 'lava') return '';
+  if (item.type === 'charger') return 'start';
   const height = item.type === 'wall' ? item.h : item.z;
   return `${height} cm`;
 }

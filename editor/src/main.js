@@ -10,6 +10,7 @@ import {
   parseItems,
   toContract,
   TYPES,
+  withStart,
   ZONE,
 } from './level.js';
 import { createMap } from './map.js';
@@ -117,7 +118,7 @@ function add(type, position) {
 }
 
 function remove() {
-  if (!selected) return;
+  if (!selected || selected.type === 'charger') return; // de startplek blijft altijd
   remember();
   items.splice(items.indexOf(selected), 1);
   select(null);
@@ -139,7 +140,7 @@ function rotate() {
 
 function replaceLevel(next, message) {
   remember();
-  items = next.map((item) => ({ ...item }));
+  items = withStart(next.map((item) => ({ ...item })));
   select(null);
   toast(message);
 }
@@ -152,7 +153,7 @@ function render() {
   const bad = new Set(problems.map((problem) => problem.item));
   map.draw(items, selected, bad);
   scene3d.draw(items, selected, bad);
-  $('empty').hidden = items.length > 0;
+  $('empty').hidden = items.some((item) => item.type !== 'charger');
   $('undo').disabled = !history.length;
   if (selected) drawSideView($('side-view'), selected);
   renderFooter();
@@ -168,7 +169,8 @@ function renderInspector() {
   $('inspector-title').textContent = name;
   $('inspector-rule').textContent = rule;
   $('rotate').hidden = !('rot' in TYPES[selected.type].defaults);
-  $('duplicate').hidden = selected.type === 'finish';
+  $('duplicate').hidden = selected.type === 'finish' || selected.type === 'charger';
+  $('delete').hidden = selected.type === 'charger';
   syncFields = [];
   $('fields').replaceChildren(...Object.entries(fields).map(([key, field]) => slider(key, field)));
 }
