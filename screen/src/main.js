@@ -41,7 +41,7 @@ const PROBLEMS = {
   spurt: 'Een lavaspuiter raakt je.',
   hoop: 'Je botst tegen de rand van een hoepel.',
   wall: 'Je botst tegen een muur.',
-  'too-high': 'Je vliegt te hoog.',
+  'too-high': `Je vliegt te hoog: maximaal ${LIMITS.maxHeightCm} cm.`,
   'out-of-zone': 'Je vliegt buiten de vliegzone.',
 };
 
