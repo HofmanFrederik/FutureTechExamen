@@ -68,6 +68,10 @@ export function createWorld(container) {
     fleet.update(dt, player.isPlaying());
     world.collector.update();
     world.bubbles.update(dt);
+    // A swap is done when both drones have arrived; then the flight that waited for it starts.
+    if (world.swap && !swarm.isMoving(world.swap.drone) && !swarm.isMoving(player.id)) {
+      finishSwap(world, true);
+    }
     swarm.update(dt);
     renderer.render(scene, camera);
   });
@@ -85,6 +89,8 @@ export function createWorld(container) {
     targets: [],
     rack: [0, 0],
     lastPath: null,
+    swap: null, // {drone, home, then}: the player drone is being swapped for a fresh one
+    playerBattery: 100, // % of the player drone; it drains per flight and swaps like the swarm drones
     start: startOf({ items: [] }),
     level: { items: [] },
   };
@@ -94,6 +100,23 @@ export function createWorld(container) {
 }
 
 export { simulate };
+
+/**
+ * The swapped drones are identical, so once they have arrived the fresh drone simply becomes the player drone
+ * at the start point and the tired one parks in the rack place of the fresh one. `run` = start the flight
+ * that waited for the swap (false after STOP or a new level).
+ */
+function finishSwap(world, run) {
+  const { drone, home, then } = world.swap;
+  world.swap = null;
+  world.swarm.setPosition(drone, home);
+  world.swarm.setState(drone, 'charging');
+  const s = world.start;
+  world.player.play([
+    { x: s.x, y: s.y, z: 0, yaw: 0, t: 0, led: 'blue', battery: world.playerBattery },
+  ]);
+  if (run) then();
+}
 
 /** Bouwt een level (zie contract) op in de wereld: drones vliegen van het laadstation naar hun plek. */
 export function loadLevel(world, level) {
@@ -112,6 +135,7 @@ export function loadLevel(world, level) {
     'level item above the flight ceiling',
   );
   // The fullest drones take the places of the level, the others go (back) to the rack.
+  if (world.swap) finishSwap(world, false);
   world.collector.restore(); // coins of the last run are back before the new level is built
   world.targets = targets;
   world.rack = [cx, cy];
@@ -125,21 +149,41 @@ export function loadLevel(world, level) {
   ]);
 }
 
-/** Vliegt een commandolijst door het geladen level. Geeft {path, result, coins, hoops} terug. */
+/** Vliegt een commandolijst door het geladen level. Geeft {path, result, coins, hoops, swap} terug (`swap` = {from, to} batterij-% als de speler-drone gewisseld is, anders null). */
 export function runCommands(world, commands, speedup = 1) {
-  const outcome = simulate(commands, world.level);
-  world.player.play(outcome.path, speedup);
-  world.collector.start(outcome.coinHits, outcome.path); // coins the drone picks up fly away
-  // second attempt (or later): the previous one flies along as a ghost
-  if (world.lastPath) world.ghost.play(world.lastPath, speedup);
-  else world.ghost.stop();
+  if (world.swap) finishSwap(world, false); // a swap that is still going on is over
+  // Same rule as the swarm: not enough battery for this flight + the reserve = swap for the fullest drone.
+  const needed = 100 - simulate(commands, world.level).battery;
+  const from = Math.round(world.playerBattery);
+  const change =
+    world.playerBattery < needed + DRONE.reserveBattery
+      ? world.fleet.swapPlayer(world.playerBattery, world.player.id, world.start)
+      : null;
+  if (change) world.playerBattery = change.fresh;
+  const outcome = simulate(commands, world.level, { battery: world.playerBattery });
+  // shortcut: after a STOP the battery is counted as if the whole flight was flown (safe side), refine if needed.
+  world.playerBattery = outcome.battery;
+  outcome.swap = change && { from, to: Math.round(change.fresh) };
+  const previous = world.lastPath; // second attempt (or later): the previous one flies along as a ghost
   world.lastPath = outcome.path;
   world.real.showPlan(outcome.path);
+  const fly = () => {
+    world.player.play(outcome.path, speedup);
+    world.collector.start(outcome.coinHits, outcome.path); // coins the drone picks up fly away
+    if (previous) world.ghost.play(previous, speedup);
+    else world.ghost.stop();
+  };
+  if (change) {
+    // The tired drone flies away and the fresh one flies in; the flight starts when they have arrived.
+    world.player.hideStripe();
+    world.swap = { drone: change.drone, home: change.home, then: fly };
+  } else fly();
   return outcome;
 }
 
 /** Noodstop: de drone landt meteen. */
 export function stopDrone(world) {
+  if (world.swap) finishSwap(world, false);
   world.player.stop();
   world.ghost.stop();
 }

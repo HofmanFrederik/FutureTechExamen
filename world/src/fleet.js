@@ -145,6 +145,27 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
         }
       }
     },
+    /**
+     * The player drone (id `playerId`, standing on `start`) is tired: it flies to the rack and the fullest
+     * parked drone flies to the start point to take over. The tired one keeps its battery and charges.
+     * Returns {fresh (% of the new drone), drone, home (rack place of the new drone)}, or null when no parked
+     * drone is fuller.
+     */
+    swapPlayer(playerPct, playerId, start) {
+      const d = fullest();
+      if (d < 0 || battery[d] <= playerPct) return null;
+      const fresh = battery[d];
+      battery[d] = playerPct;
+      const home = swarm.rackSlot(d, ...rack);
+      role[d] = RETURNING; // flying, back in the rack (`charging`) once it has arrived at the start point
+      slotOf[d] = -1;
+      swarm.setState(playerId, 'charging');
+      // The player drone flies above all other lanes so the two never meet in the air.
+      const above = SWARM.lanes.baseCm + SWARM.rackCols * SWARM.lanes.rows * SWARM.lanes.gapCm;
+      swarm.flyTo(playerId, home, 0, above);
+      swarm.flyTo(d, { x: start.x, y: start.y, z: 0 }, 0, lane(d));
+      return { fresh, drone: d, home };
+    },
     isActive: (i) => role[i] === ACTIVE,
     /** Drone that hangs in place number `slot` of the level (undefined if none). */
     droneAt: (slot) => droneAt[slot],
@@ -195,6 +216,15 @@ for (let k = 0; k < 6000; k++) {
 console.assert(complete, 'the level always keeps all its places filled');
 console.assert(lowest > DRONE.autoLandBattery, 'no drone in the air runs below the safety level');
 console.assert(test.stats().swaps > 0, 'tired drones get swapped');
+const tired = test.swapPlayer(0, 999, { x: 0, y: 0 });
+console.assert(
+  tired !== null && tired.fresh > DRONE.reserveBattery,
+  'a tired player drone gets a full one',
+);
+console.assert(
+  test.swapPlayer(100, 999, { x: 0, y: 0 }) === null,
+  'a full player drone does not swap',
+);
 const total = test.stats();
 console.assert(
   total.active + total.charging + total.returning === DRONE.fleetSize - 2,
