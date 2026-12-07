@@ -46,11 +46,11 @@ export function levelTargets(level) {
           });
     } else if (it.type === 'finish') {
       // full ring, radius = z, bottom `lift` cm above the floor (default 0);
-      // `rot` like a hoop (default 90 = plane along x)
+      // `rot` like a hoop (default 0 = you fly through it along +x, the way the drone looks at the start)
       const centre = (it.lift ?? 0) + z;
       const drones = Math.floor((2 * Math.PI * z) / SWARM.spacingCm);
-      const px = -Math.sin(rad(it.rot ?? 90));
-      const py = Math.cos(rad(it.rot ?? 90));
+      const px = -Math.sin(rad(it.rot ?? 0));
+      const py = Math.cos(rad(it.rot ?? 0));
       for (let k = 0; k < drones; k++) {
         const a = (k / drones) * 2 * Math.PI;
         out.push({
