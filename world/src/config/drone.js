@@ -1,0 +1,41 @@
+// shortcut: drone values live in /world for now, move to /shared once the server (Jarne) needs the same numbers.
+// Single source of truth for drone values (Crazyflie 2.1+). Units: cm, grams, mAh, mA, deg.
+export const DRONE = {
+  size: { x: 9.2, y: 2.9, z: 9.2 }, // cm
+  massG: 29,
+  batteryMah: 250,
+  baseCurrentMa: 2140, // at 29 g
+  speedCmS: 20,
+  driftCm: 15,
+  chargeMin: 40,
+  fleetSize: 1000,
+  maxHeightCm: 150,
+  autoLandBattery: 10, // %
+  reserveBattery: 20, // %
+  decks: {
+    flow: { massG: 1.6, mA: 40 },
+    multiranger: { massG: 2, mA: 40 }, // estimated
+    led: { massG: 3.5, mA: 300 },
+  },
+};
+
+// Visual settings for the swarm (not drone physics).
+export const SWARM = {
+  rackSide: 10, // 10 x 10 x 10 = 1000 slots
+  rackSpacingCm: 12,
+  stateColors: { ready: 0x4aa3ff, flying: 0x7dff7d, returning: 0xffc247, charging: 0x888888 },
+};
+
+export function flightMinutes(deckNames = []) {
+  const decks = deckNames.map((n) => DRONE.decks[n]);
+  const mass = DRONE.massG + decks.reduce((s, d) => s + d.massG, 0);
+  const mA = DRONE.baseCurrentMa * (mass / 29) ** 1.5 + decks.reduce((s, d) => s + d.mA, 0);
+  return (DRONE.batteryMah / mA) * 60;
+}
+
+// self-test: matches README table
+console.assert(Math.abs(flightMinutes() - 7.0) < 0.1, 'bare drone ~7.0 min');
+console.assert(
+  Math.abs(flightMinutes(['flow', 'led', 'multiranger']) - 4.3) < 0.2,
+  'full deck ~4.3 min',
+);
