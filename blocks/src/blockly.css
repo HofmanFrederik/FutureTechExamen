@@ -39,3 +39,8 @@
 .blocklyDraggingDelete {
   opacity: 0.6;
 }
+
+/* Je kan niet op de prullenmand klikken, dus ook geen handje. */
+.blocklyTrash {
+  cursor: default !important;
+}

@@ -56,6 +56,7 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   const workspace = Blockly.inject(host, {
     renderer: 'zelos', // grote, ronde blokken: makkelijker aan te tikken
     trashcan: true,
+    maxTrashcanContents: 0, // alleen om in te slepen: erop klikken opent niets
     zoom: { controls: false, wheel: true, pinch: true, startScale: isPhone ? 0.75 : 0.9 },
     grid: { spacing: 24, length: 2, colour: '#e3e7eb', snap: true },
     move: { scrollbars: true, drag: true, wheel: false },
