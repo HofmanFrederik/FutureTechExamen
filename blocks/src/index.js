@@ -4,8 +4,7 @@ import * as nl from 'blockly/msg/nl';
 import { buildToolbox, defineDroneBlocks, TOOLBOX } from './definitions.js';
 import { loadProgram, saveProgram } from './saved-programs.js';
 import { createHelperBar } from './helper-bar.js';
-import { enableTapToAdd } from './tap-to-add.js';
-import './toolbox-category.js';
+import { createBlockPalette } from './block-palette.js';
 import './theme.css';
 import './blockly.css';
 
@@ -34,6 +33,8 @@ Blockly.Scrollbar.scrollbarThickness = window.matchMedia('(pointer: coarse)').ma
 
 /** Per werkruimte: onder welke sleutel het programma nu bewaard wordt. */
 const programKeys = new WeakMap();
+/** Per werkruimte: het blokkenpalet eronder. */
+const palettes = new WeakMap();
 
 /**
  * Zet de Blockly-werkruimte op in `container` en geeft ze terug.
@@ -42,18 +43,18 @@ const programKeys = new WeakMap();
 export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   const isPhone = window.matchMedia('(max-width: 600px)').matches;
   const helper = createHelperBar();
+  const palette = createBlockPalette(helper.element);
   const root = document.createElement('div');
   root.className = 'da-editor';
   const host = document.createElement('div');
   host.className = 'da-editor__blocks';
-  root.append(helper.element, host);
+  root.append(host, palette.element);
   container.replaceChildren(root);
 
   const workspace = Blockly.inject(host, {
-    toolbox,
     renderer: 'zelos', // grote, ronde blokken: makkelijker aan te tikken
     trashcan: true,
-    zoom: { controls: true, wheel: true, pinch: true, startScale: isPhone ? 0.85 : 0.9 },
+    zoom: { controls: false, wheel: true, pinch: true, startScale: isPhone ? 0.75 : 0.9 },
     grid: { spacing: 24, length: 2, colour: '#e3e7eb', snap: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
@@ -62,7 +63,9 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   Blockly.Events.setRecordUndo(false); // het Start-blok kan je niet "ongedaan maken"
   addStartBlock(workspace);
   Blockly.Events.setRecordUndo(true);
-  enableTapToAdd(workspace, host);
+  palette.connect(workspace);
+  palette.show(toolbox);
+  palettes.set(workspace, palette);
   helper.connect(workspace);
   // Pas bewaren nadat applyMission() gezegd heeft bij welke missie het programma hoort.
   workspace.addChangeListener((event) => {
@@ -84,7 +87,7 @@ function addStartBlock(workspace) {
 }
 
 /**
- * Bereidt de werkruimte voor op een missie: toolbox met alleen de toegelaten blokken en het
+ * Bereidt de werkruimte voor op een missie: palet met alleen de toegelaten blokken en het
  * programma dat de leerling daar eerder bouwde (anders alleen een Start-blok).
  * Zonder missie: vrij spel met alle blokken.
  * @param {import('blockly').WorkspaceSvg} workspace
@@ -97,7 +100,7 @@ export function applyMission(workspace, mission) {
   if (saved && programKeys.get(workspace) === key) return;
 
   programKeys.set(workspace, key);
-  workspace.updateToolbox(mission ? buildToolbox(mission.categories) : TOOLBOX);
+  palettes.get(workspace)?.show(mission ? buildToolbox(mission.categories) : TOOLBOX);
 
   // Wisselen van missie komt niet in "ongedaan maken": anders sleept Ctrl+Z blokken mee.
   Blockly.Events.setRecordUndo(false);
