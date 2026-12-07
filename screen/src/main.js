@@ -17,6 +17,7 @@ import {
   loadLevel,
   runCommands,
   runTest,
+  setDroneBattery,
   setDronePosition,
   simulate,
   stopDrone,
@@ -28,6 +29,7 @@ import { createEditorQr } from './qr.js';
 
 const TEST_SPEEDUP = 3; // de testvlucht op het scherm gaat sneller dan echt
 const STOP_LANDING_MS = 3000;
+const BATTERY_POLL_MS = 2000;
 const DRONES = { fake: 'nep-drone', real: 'echte drone' };
 const PROBLEMS = {
   lava: 'Je raakt de lava.',
@@ -173,6 +175,29 @@ function startFlight() {
   endFlightAfter(outcome.path.at(-1).t * 1500 + 3000);
 }
 
+let droneName = '';
+let droneBattery = null; // % van de drone, null = onbekend
+
+function showStatus() {
+  const battery = droneBattery === null ? '' : ` · 🔋 ${droneBattery}%`;
+  $('status').textContent = connected
+    ? `Server verbonden${droneName}${battery}`
+    : 'Geen server · opnieuw verbinden…';
+}
+
+// shortcut: de batterij komt uit /api/health (elke 2 s), er is nog geen websocket-bericht voor; vervangen
+// zodra het team er een afspreekt.
+setInterval(async () => {
+  if (!connected) return;
+  try {
+    droneBattery = (await (await fetch('/api/health')).json()).battery ?? null;
+  } catch {
+    return; // geen antwoord: de vorige waarde blijft staan
+  }
+  setDroneBattery(world, droneBattery);
+  showStatus();
+}, BATTERY_POLL_MS);
+
 const connection = createConnection({
   onMessage(type, data) {
     if (type === MESSAGE_TYPES.position) {
@@ -199,10 +224,8 @@ const connection = createConnection({
   onChange(isConnected, drone) {
     connected = isConnected;
     $('status').className = connected ? 'online' : 'offline';
-    const name = DRONES[drone] ? ` · ${DRONES[drone]}` : '';
-    $('status').textContent = connected
-      ? `Server verbonden${name}`
-      : 'Geen server · opnieuw verbinden…';
+    droneName = DRONES[drone] ? ` · ${DRONES[drone]}` : '';
+    showStatus();
     // Zonder verbinding komen er geen posities meer; de timer hieronder neemt het over.
     if (!connected) airborne = false;
     if (connected) $('warning').hidden = true;
