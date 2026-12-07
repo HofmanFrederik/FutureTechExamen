@@ -5,6 +5,7 @@ import {
   droneCount,
   EXAMPLES,
   fitInZone,
+  HINT_LENGTH,
   INFO_LENGTH,
   MAX_BLOCKS,
   MAX_DRONES,
@@ -281,7 +282,7 @@ function toast(text) {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
 }
 
-// ---------- Naam, uitleg en sterren ----------
+// ---------- Naam, uitleg, tip en sterren ----------
 
 function setInfo(next) {
   info = next;
@@ -329,14 +330,17 @@ function starRow(row) {
 function renderInfo() {
   $('info-name').value = info.name;
   $('info-text').value = info.info;
+  $('info-hint').value = info.hint;
   document.querySelectorAll('.star-warning').forEach((warning) => warning.remove());
   document.querySelectorAll('[data-star]').forEach(starRow);
 }
 
 $('info-name').maxLength = NAME_LENGTH;
 $('info-text').maxLength = INFO_LENGTH;
+$('info-hint').maxLength = HINT_LENGTH;
 $('info-name').addEventListener('input', () => setInfo({ ...info, name: $('info-name').value }));
 $('info-text').addEventListener('input', () => setInfo({ ...info, info: $('info-text').value }));
+$('info-hint').addEventListener('input', () => setInfo({ ...info, hint: $('info-hint').value }));
 $('open-info').addEventListener('click', () => {
   renderInfo();
   $('level-info').showModal();

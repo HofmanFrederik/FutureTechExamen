@@ -54,7 +54,7 @@ export function createChallenge(level) {
     challenge: true,
     title: level.name?.trim() || 'Uitdaging',
     goal: goal(level),
-    hint: 'Test je vlucht en kijk in de 3D-wereld waar het misloopt.',
+    hint: level.hint?.trim() || 'Test je vlucht en kijk in de 3D-wereld waar het misloopt.',
     learns: level.name?.trim() ? 'Uitdaging' : 'Nieuw level',
     categories: Object.keys(CATEGORIES),
     check: { finish: true, hoops: 'all', coins: 'all' },
