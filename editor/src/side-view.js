@@ -29,7 +29,7 @@ export function drawSideView(root, item) {
   } else if (item.type === 'lava') {
     shape('rect', { x: 10, y: GROUND - 6, width: 60, height: 6 });
   } else {
-    // De boog is even hoog als breed; hier smaller getekend zodat hij past.
-    shape('path', { d: `M12 ${GROUND}A28 ${item.z} 0 0 1 68 ${GROUND}` });
+    // Ring: even hoog als breed; hier smaller getekend, zoals de hoepel.
+    shape('ellipse', { cx: 40, cy: y(item.lift + item.z), rx: 13, ry: item.z });
   }
 }

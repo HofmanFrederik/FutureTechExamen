@@ -10,7 +10,8 @@ export const startOf = (level) => level.items.find((i) => i.type === 'charger') 
 const ringOf = (it) =>
   it.type === 'hoop'
     ? { x: it.x, y: it.y, z: it.z ?? 0, rot: it.rot ?? 0, r: SWARM.hoop.radiusCm }
-    : { x: it.x, y: it.y, z: 0, rot: 90, r: it.z ?? 0 }; // finish arch stands on the floor, radius = z
+    : // finish: full ring, radius = z, bottom `lift` cm above the floor
+      { x: it.x, y: it.y, z: (it.lift ?? 0) + (it.z ?? 0), rot: it.rot ?? 90, r: it.z ?? 0 };
 
 // Signed distance of (x, y) to the ring plane, and the in-plane position (u, v) relative to the centre.
 function ringCoords(ring, p) {

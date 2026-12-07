@@ -31,14 +31,18 @@ export function levelTargets(level) {
         for (let dz = 0; dz <= it.h; dz += SWARM.spacingCm)
           out.push({ x: it.x + dx, y: it.y, z: dz + SWARM.lavaZCm, color: SWARM.wallColor });
     } else if (it.type === 'finish') {
-      // semicircle arch standing on the floor, radius = z, in the plane along x
-      const drones = Math.floor((Math.PI * z) / SWARM.spacingCm) + 1;
+      // full ring, radius = z, bottom `lift` cm above the floor (default 0);
+      // `rot` like a hoop (default 90 = plane along x)
+      const centre = (it.lift ?? 0) + z;
+      const drones = Math.floor((2 * Math.PI * z) / SWARM.spacingCm);
+      const px = -Math.sin(rad(it.rot ?? 90));
+      const py = Math.cos(rad(it.rot ?? 90));
       for (let k = 0; k < drones; k++) {
-        const a = (k / (drones - 1)) * Math.PI;
+        const a = (k / drones) * 2 * Math.PI;
         out.push({
-          x: it.x + Math.cos(a) * z,
-          y: it.y,
-          z: Math.sin(a) * z + SWARM.lavaZCm,
+          x: it.x + px * Math.cos(a) * z,
+          y: it.y + py * Math.cos(a) * z,
+          z: centre + Math.sin(a) * z,
           color: SWARM.finishColor,
         });
       }

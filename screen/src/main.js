@@ -200,9 +200,7 @@ const connection = createConnection({
     connected = isConnected;
     $('status').className = connected ? 'online' : 'offline';
     const name = DRONES[drone] ? ` · ${DRONES[drone]}` : '';
-    $('status').textContent = connected
-      ? `Server verbonden${name}`
-      : 'Geen server · opnieuw verbinden…';
+    $('status').textContent = connected ? `Verbonden${name}` : 'Geen server · verbinden…';
     // Zonder verbinding komen er geen posities meer; de timer hieronder neemt het over.
     if (!connected) airborne = false;
     if (connected) $('warning').hidden = true;

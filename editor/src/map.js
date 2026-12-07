@@ -116,8 +116,9 @@ function drawOutline(item, group, className) {
 }
 
 function heightLabel(item) {
-  // Bij een finish is z de grootte van de boog, geen hoogte: geen label.
-  if (item.type === 'lava' || item.type === 'finish') return '';
+  // Bij een finish is z de grootte van de ring: enkel een label als hij zweeft.
+  if (item.type === 'finish') return item.lift ? `${item.lift} cm` : '';
+  if (item.type === 'lava') return '';
   const height = item.type === 'wall' ? item.h : item.z;
   return `${height} cm`;
 }

@@ -120,6 +120,7 @@ function duplicate() {
 function rotate() {
   remember();
   selected.rot = (selected.rot + 45) % 180;
+  fitInZone(selected); // een gedraaide finish mag niet buiten de zone steken
   render();
 }
 
@@ -151,10 +152,14 @@ function renderInspector() {
   $('inspector-icon').innerHTML = icon(selected.type);
   $('inspector-title').textContent = name;
   $('inspector-rule').textContent = rule;
-  $('rotate').hidden = selected.type !== 'hoop';
+  $('rotate').hidden = selected.type !== 'hoop' && selected.type !== 'finish';
   $('duplicate').hidden = selected.type === 'finish';
+  syncFields = [];
   $('fields').replaceChildren(...Object.entries(fields).map(([key, field]) => slider(key, field)));
 }
+
+// Zet elke schuifbalk opnieuw op de waarde van het element (fitInZone kan een andere waarde aanpassen).
+let syncFields = [];
 
 function slider(key, [label, min, max, step]) {
   const row = create('label', { className: 'field' });
@@ -162,13 +167,22 @@ function slider(key, [label, min, max, step]) {
   const value = create('output', { textContent: `${selected[key]} cm` });
   const input = create('input', { type: 'range', min, max, step });
   input.value = selected[key];
+  // Gevuld deel van de schuifbalk (CSS --fill), Chrome tekent dat niet zelf.
+  const fill = () =>
+    input.style.setProperty('--fill', `${((input.value - min) / (max - min)) * 100}%`);
+  fill();
+  syncFields.push(() => {
+    input.value = selected[key];
+    value.textContent = `${selected[key]} cm`;
+    fill();
+  });
   let changing = false;
   input.addEventListener('input', () => {
     if (!changing) remember(); // één stap "ongedaan maken" per veeg
     changing = true;
     selected[key] = Number(input.value);
     fitInZone(selected);
-    value.textContent = `${input.value} cm`;
+    syncFields.forEach((sync) => sync());
     render();
   });
   input.addEventListener('change', () => (changing = false));
@@ -235,7 +249,8 @@ function toast(text) {
 /** Onderdelen uit de balk: tikken voegt toe, slepen zet ze meteen op hun plek. */
 function setUpPalette(button) {
   const type = button.dataset.add;
-  button.innerHTML = `${icon(type)}<span>${TYPES[type].name}</span>`;
+  const { name, rule } = TYPES[type];
+  button.innerHTML = `${icon(type)}<span>${name}</span><small>${rule}</small>`;
   let start = null;
   let ghost = null;
   let dragged = false;
