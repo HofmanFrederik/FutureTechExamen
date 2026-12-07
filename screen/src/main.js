@@ -3,7 +3,9 @@ import { createWorkspace, toCommands } from '@drone-academy/blocks';
 import {
   createWorld,
   loadLevel,
+  clearTest,
   runCommands,
+  runTest,
   setDronePosition,
   stopDrone,
 } from '@drone-academy/world';
@@ -50,19 +52,27 @@ const RESULTS = {
 // These two would also be unsafe for the real drone, lava and walls only exist in the virtual world.
 const UNSAFE = ['too-high', 'out-of-zone'];
 
-// Vlieg!: blokjes → commando's → simulatie op het scherm → programma naar de server (nep- of echte drone).
-document.getElementById('run').addEventListener('click', () => {
+// De blokjes als commandolijst, of null (met een melding) als er niets te vliegen valt.
+function readProgram() {
   let commands;
   try {
     commands = toCommands(workspace);
   } catch (error) {
     showResult(error.message, true);
-    return;
+    return null;
   }
   if (!commands.length) {
     showResult('Zet eerst blokjes onder het Start-blok.', true);
-    return;
+    return null;
   }
+  return commands;
+}
+
+// Vlieg!: blokjes → commando's → simulatie op het scherm → programma naar de server (nep- of echte drone).
+document.getElementById('run').addEventListener('click', () => {
+  const commands = readProgram();
+  if (!commands) return;
+  clearTest(world); // paden van een eerdere test weg
   const { result, hoops, coins } = runCommands(world, commands);
   const text = `${RESULTS[result]} Hoepels: ${hoops} · munten: ${coins}`;
   if (UNSAFE.includes(result)) {
@@ -72,6 +82,14 @@ document.getElementById('run').addEventListener('click', () => {
   } else {
     showResult(text);
   }
+});
+
+// 1000x test: hetzelfde programma 1000 keer met kleine afwijkingen, enkel in de simulatie (de drone vliegt niet).
+document.getElementById('test').addEventListener('click', () => {
+  const commands = readProgram();
+  if (!commands) return;
+  const { runs, summary } = runTest(world, commands);
+  showResult(`${runs}x getest: ${summary}.`);
 });
 
 // Noodstop: STOP-knop en spatiebalk. Stopt de drone op het scherm en de drone via de server.

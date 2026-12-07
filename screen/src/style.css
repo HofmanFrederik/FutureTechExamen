@@ -122,7 +122,7 @@ body {
   position: fixed;
   right: 16px;
   bottom: 272px;
-  max-width: 420px;
+  max-width: min(420px, calc(50vw - 32px)); /* stays above the world, not over the blocks */
   margin: 0;
   padding: 12px 16px;
   border-radius: 12px;
@@ -135,4 +135,31 @@ body {
 #result.problem {
   background: #fff3cd;
   color: #5c3c00;
+}
+
+/* 1000x test: kleinere knop rechtsboven onder de status, zodat hij STOP en de waarschuwing nooit bedekt. */
+#test {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  display: grid;
+  padding: 10px 18px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: #1f5fbf; /* white text: 6.1:1 */
+  color: #fff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px #0006;
+}
+
+#test small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#test:active {
+  background: #174a96;
 }
