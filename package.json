@@ -1,0 +1,45 @@
+{
+  "name": "drone-academy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n screen,editor -c cyan,magenta \"npm run dev -w screen\" \"npm run dev -w editor\"",
+    "dev:all": "concurrently -n server,screen,editor -c yellow,cyan,magenta \"npm run server\" \"npm run dev -w screen\" \"npm run dev -w editor\"",
+    "dev:blocks": "npm run dev -w blocks",
+    "dev:world": "npm run dev -w world",
+    "dev:editor": "npm run dev -w editor",
+    "dev:screen": "npm run dev -w screen",
+    "server": "sh scripts/server.sh",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:py": "sh scripts/lint-python.sh server",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.1"
+  },
+  "workspaces": [
+    "shared",
+    "blocks",
+    "world",
+    "editor",
+    "screen"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

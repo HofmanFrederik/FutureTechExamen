@@ -1,0 +1,19 @@
+{
+  "name": "@drone-academy/world",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Three.js-scène, zwerm, simulatie, 1000x test en spook-drone (Elian).",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@drone-academy/shared": "*",
+    "three": "^0.187.0"
+  }
+}
