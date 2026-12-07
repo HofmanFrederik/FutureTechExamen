@@ -1,0 +1,21 @@
+"""Kiest de drone: nep (standaard) of echt.
+
+Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke er draait:
+    await connect()
+    await takeoff(cm)
+    await move(forward, left, up)   # in cm, ten opzichte van waar de drone naar kijkt
+    await turn(deg)                 # positief = linksom (tegen de klok in)
+    await land()
+    await emergency_land()
+    position -> {"x", "y", "z"}     # in cm, oorsprong = startplek
+"""
+
+import config
+
+
+def get_drone():
+    if config.DRONE == "real":
+        raise NotImplementedError("Echte drone komt in issue #2/#6. Gebruik DRONE=fake.")
+    from drone.fake import FakeDrone
+
+    return FakeDrone()

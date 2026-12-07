@@ -1,26 +1,70 @@
 """Drone Academy server: FastAPI + websocket.
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
-TODO(Jarne): nep-drone, echte drone via cflib, noodstop, auto-land, live positie.
+Testpagina: http://localhost:8000
+TODO(Jarne): validatie (#5), noodstop (#3), auto-land (#4), echte drone (#2/#6), live positie (#7).
 """
 
+import asyncio
 import json
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
 
+import config
 import uvicorn
+from drone import get_drone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from runner import Runner
 
-app = FastAPI(title="Drone Academy")
+# Windows-console: emoji's in de logs niet laten crashen.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+drone = get_drone()
+runner = Runner(drone)
 clients: set[WebSocket] = set()
+
+
+async def broadcast(message: dict) -> None:
+    text = json.dumps(message)
+    for client in list(clients):
+        try:
+            await client.send_text(text)
+        except Exception:
+            clients.discard(client)  # client is al weg
+
+
+async def send_positions() -> None:
+    """Stuurt de positie van de drone ±10x per seconde, maar enkel als ze verandert."""
+    last = None
+    while True:
+        position = drone.position
+        if position != last:
+            await broadcast({"type": "position", "data": position})
+            last = position
+        await asyncio.sleep(1 / config.POSITION_HZ)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await drone.connect()
+    positions = asyncio.create_task(send_positions())
+    yield
+    positions.cancel()
+
+
+app = FastAPI(title="Drone Academy", lifespan=lifespan)
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "drone": drone.name}
 
 
-async def broadcast(message: dict) -> None:
-    for client in list(clients):
-        await client.send_text(json.dumps(message))
+@app.get("/")
+def test_page() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "test.html")
 
 
 @app.websocket("/ws")
@@ -31,11 +75,14 @@ async def websocket(ws: WebSocket) -> None:
         while True:
             message = json.loads(await ws.receive_text())
             if message.get("type") == "stop":
-                print("🛑 NOODSTOP ontvangen")  # TODO: drone meteen laten landen
+                print("🛑 NOODSTOP ontvangen")  # TODO(#3): drone meteen laten landen
             elif message.get("type") == "level":
                 await broadcast(message)  # editor → grote scherm
             elif message.get("type") == "run":
-                print(f"▶ run: {message.get('data')}")  # TODO: valideren + vliegen
+                if runner.busy:
+                    print("⚠ Er loopt al een programma, run genegeerd")
+                else:
+                    runner.start(message.get("data", []))  # TODO(#5): eerst valideren
     except WebSocketDisconnect:
         clients.discard(ws)
 

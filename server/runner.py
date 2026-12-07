@@ -1,0 +1,50 @@
+"""Speelt een commandolijst (zie contract) af op de drone, één commando na het andere."""
+
+import asyncio
+
+import config
+
+
+async def execute(drone, command: dict) -> None:
+    cmd = command["cmd"]
+    cm = command.get("cm", 0)
+    if cmd == "takeoff":
+        await drone.takeoff(config.TAKEOFF_CM)
+    elif cmd == "land":
+        await drone.land()
+    elif cmd == "up":
+        await drone.move(0, 0, cm)
+    elif cmd == "down":
+        await drone.move(0, 0, -cm)
+    elif cmd == "forward":
+        await drone.move(cm, 0, 0)
+    elif cmd == "back":
+        await drone.move(-cm, 0, 0)
+    elif cmd == "left":
+        await drone.move(0, cm, 0)
+    elif cmd == "right":
+        await drone.move(0, -cm, 0)
+    elif cmd == "turn":
+        await drone.turn(command["deg"])
+
+
+class Runner:
+    """Houdt bij welk programma er loopt, zodat we het later kunnen onderbreken (noodstop)."""
+
+    def __init__(self, drone) -> None:
+        self.drone = drone
+        self.task: asyncio.Task | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self.task is not None and not self.task.done()
+
+    def start(self, commands: list[dict]) -> None:
+        self.task = asyncio.create_task(self._run(commands))
+
+    async def _run(self, commands: list[dict]) -> None:
+        print(f"▶ Start programma ({len(commands)} commando's)")
+        for command in commands:
+            print(f"  → {command}")
+            await execute(self.drone, command)
+        print("✅ Programma klaar")
