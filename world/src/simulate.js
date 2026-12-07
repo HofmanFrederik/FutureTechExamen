@@ -7,11 +7,13 @@ const DEFAULT_START = { x: 20, y: 20 };
 export const startOf = (level) => level.items.find((i) => i.type === 'charger') ?? DEFAULT_START;
 
 // A ring the drone can fly through: centre, facing direction (deg) and radius.
-const ringOf = (it) =>
-  it.type === 'hoop'
-    ? { x: it.x, y: it.y, z: it.z ?? 0, rot: it.rot ?? 0, r: SWARM.hoop.radiusCm }
-    : // finish: full ring, radius = z, bottom `lift` cm above the floor
-      { x: it.x, y: it.y, z: (it.lift ?? 0) + (it.z ?? 0), rot: it.rot ?? 0, r: it.z ?? 0 };
+const ringOf = (it) => ({
+  x: it.x,
+  y: it.y,
+  z: it.z ?? 0,
+  rot: it.rot ?? 0,
+  r: SWARM.hoop.radiusCm,
+});
 
 // Signed distance of (x, y) to the ring plane, and the in-plane position (u, v) relative to the centre.
 function ringCoords(ring, p) {
@@ -54,7 +56,7 @@ export function simulate(
   const battery = () => Math.max(0, startBattery - t * drainPerS);
   let flying = false;
   let hazard = null;
-  let finished = false;
+  let tookOff = false;
   const coinsHit = new Set();
   const coinHits = []; // {item, t}: which coin (index in level.items) was picked up when
   const hoopsHit = new Set();
@@ -70,7 +72,7 @@ export function simulate(
       (it) => it.type === 'lava' && x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h,
     );
 
-  // Checks the new position `next`; returns a hazard name or null. Updates coins, hoops and finish.
+  // Checks the new position `next`; returns a hazard name or null. Updates coins and hoops.
   function check(prev, next) {
     if (next.z > DRONE.maxHeightCm) return 'too-high';
     if (next.x < 0 || next.x > zoneW || next.y < 0 || next.y > zoneD) return 'out-of-zone';
@@ -81,15 +83,12 @@ export function simulate(
           coinHits.push({ item: idx, t });
           led = 'green';
         }
-      } else if (it.type === 'hoop' || it.type === 'finish') {
+      } else if (it.type === 'hoop') {
         const ring = ringOf(it);
         const a = ringCoords(ring, prev);
         const b = ringCoords(ring, next);
         const crossed = (a.d < 0 && b.d >= 0) || (a.d >= 0 && b.d < 0);
-        if (crossed && Math.hypot(b.u, b.v) <= ring.r) {
-          if (it.type === 'hoop') hoopsHit.add(idx);
-          else finished = true;
-        }
+        if (crossed && Math.hypot(b.u, b.v) <= ring.r) hoopsHit.add(idx);
       }
     });
     if (next.z < SIM.lavaHitZCm && overLava(next)) {
@@ -160,6 +159,7 @@ export function simulate(
     if (cmd === 'takeoff') {
       if (!flying) flyTo({ ...pos, z: DRONE.takeoffCm });
       flying = true;
+      tookOff = true;
     } else if (!flying) {
       continue; // safety: nothing moves before takeoff
     } else if (cmd === 'land') {
@@ -184,6 +184,13 @@ export function simulate(
     }
   }
   if (pos.z > 0) land(); // safety: a route that ends in the air or crashes always comes down
+
+  // The finish is a flat circle on the floor (radius = z): you win by landing inside it.
+  const finished =
+    tookOff &&
+    items.some(
+      (it) => it.type === 'finish' && Math.hypot(pos.x - it.x, pos.y - it.y) <= (it.z ?? 0),
+    );
 
   return {
     path,

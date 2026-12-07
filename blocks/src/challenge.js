@@ -1,7 +1,7 @@
 // De "Uitdaging": een level uit de level creator als speelbare opdracht.
 //
 // Anders dan een missie staat dit level al in zonecoördinaten (zoals de editor het verstuurt)
-// en win je door de finishboog te vliegen, niet door erop te landen.
+// en win je door in de finishcirkel te landen (dat telt world/ zelf).
 import { STAR_RULES } from '@drone-academy/shared';
 import { CATEGORIES } from './definitions.js';
 
@@ -37,12 +37,12 @@ function ruleText({ rule, max }) {
 
 /** De 3 sterren van een uitdaging, om vóór het spelen te tonen. */
 export const challengeStarGoals = (level) => [
-  'Door de finishboog vliegen',
+  'Op de finish landen',
   ...starRules(level).map(ruleText),
 ];
 
 /** Opdracht in kindertaal: de uitleg van de maker, anders de standaardopdracht. */
-const goal = (level) => level.info?.trim() || 'Vlieg door de finishboog.';
+const goal = (level) => level.info?.trim() || 'Land op de finish.';
 
 /**
  * @param {object} level  Level volgens het contract, zoals het van de editor komt.
