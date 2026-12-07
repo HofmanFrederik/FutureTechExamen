@@ -31,6 +31,20 @@ export const SIM = {
   ledColors: { blue: 0x4aa3ff, green: 0x39ff6a, red: 0xff3b30 },
 };
 
+// 1000x test and how its paths are drawn.
+export const TEST = {
+  runs: 1000,
+  pathOpacity: 0.12,
+  pathColors: {
+    finish: 0x39ff6a,
+    lava: 0xff3b30,
+    wall: 0xff9f0a,
+    'too-high': 0xbf5af2,
+    'out-of-zone': 0xbf5af2,
+    'no-finish': 0x9a9a9a,
+  },
+};
+
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
   rackMarginCm: 20, // rack corner sits this far from the charger point so the start spot stays free

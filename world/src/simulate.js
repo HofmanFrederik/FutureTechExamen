@@ -24,12 +24,14 @@ function ringCoords(ring, p) {
 /**
  * Deterministic flight of `commands` through `level`. Positions are level coords (cm); the drone starts
  * on the charger point looking along +x, like the server's fake drone starts at (0, 0, 0).
+ * Without `rng` the flight is exact. With a seedable `rng` (see random.js) every move ends up to `driftCm`
+ * (per 100 cm flown) off in x and y, which is what the 1000x test uses.
  * @returns {{path: {x,y,z,yaw,t,led}[], result: string, coins: number, hoops: number}}
  *   result: 'finish' | 'no-finish' | 'lava' | 'wall' | 'too-high' | 'out-of-zone'
  */
 // shortcut: collisions are sampled every SIM.stepCm and ignore the drones of hoops/walls themselves,
 // swap for real swept-volume checks if kids' routes slip through gaps.
-export function simulate(commands, level) {
+export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {}) {
   const errors = validateCommands(commands);
   if (errors.length) throw new Error(errors.join('; '));
 
@@ -142,9 +144,10 @@ export function simulate(commands, level) {
       const left = { left: cm, right: -cm }[cmd] ?? 0;
       const up = { up: cm, down: -cm }[cmd] ?? 0;
       const a = rad(yaw);
+      const drift = () => (rng ? (rng() * 2 - 1) * driftCm * (Math.abs(cm) / 100) : 0);
       flyTo({
-        x: pos.x + fwd * Math.cos(a) - left * Math.sin(a),
-        y: pos.y + fwd * Math.sin(a) + left * Math.cos(a),
+        x: pos.x + fwd * Math.cos(a) - left * Math.sin(a) + drift(),
+        y: pos.y + fwd * Math.sin(a) + left * Math.cos(a) + drift(),
         z: pos.z + up,
       });
     }

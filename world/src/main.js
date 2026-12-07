@@ -1,5 +1,5 @@
 // Testpagina om /world los te ontwikkelen: npm run dev -w world
-import { createWorld, loadLevel, runCommands, stopDrone } from './index.js';
+import { clearTest, createWorld, loadLevel, runCommands, runTest, stopDrone } from './index.js';
 
 const world = createWorld(document.getElementById('world'));
 loadLevel(world, await (await fetch('/data/level.json')).json());
@@ -8,7 +8,7 @@ const commands = await (await fetch('/data/commands.json')).json();
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
 bar.innerHTML =
-  '<button id="go">Vlieg (x5)</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
+  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
 document.body.append(bar);
 
 const out = bar.querySelector('#out');
@@ -24,6 +24,11 @@ bar.querySelector('#go').onclick = () => {
   const r = runCommands(world, commands, 5);
   out.textContent = `${RESULT[r.result]} · hoepels: ${r.hoops} · munten: ${r.coins}`;
 };
+bar.querySelector('#test').onclick = () => {
+  const r = runTest(world, commands);
+  out.textContent = `${r.runs}x getest: ${r.summary}`;
+};
+bar.querySelector('#go').addEventListener('click', () => clearTest(world));
 bar.querySelector('#stop').onclick = () => stopDrone(world);
 addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
