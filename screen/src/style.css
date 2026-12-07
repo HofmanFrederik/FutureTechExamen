@@ -277,6 +277,30 @@ button {
   display: none;
 }
 
+/* Fout: 3 keer knipperen (traag genoeg om veilig te zijn), daarna rustig rood. */
+#feedback.error {
+  padding: 8px 12px;
+  border: 2px solid #d40000;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #a30000;
+  font-weight: 700;
+  animation: error-flash 0.6s ease-in-out 3;
+}
+
+@keyframes error-flash {
+  50% {
+    background: #d40000;
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #feedback.error {
+    animation: none;
+  }
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
