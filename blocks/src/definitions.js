@@ -115,45 +115,55 @@ const move = (direction, cm = 50) => ({
   fields: { DIRECTION: direction, CM: cm },
 });
 
-/** Toolbox met categorieën. */
-export const TOOLBOX = {
-  kind: 'categoryToolbox',
-  contents: [
-    {
-      kind: 'category',
-      name: 'Start',
-      colour: COLORS.start,
-      contents: [{ kind: 'block', type: 'drone_start' }],
-    },
-    {
-      kind: 'category',
-      name: 'Vliegen',
-      colour: COLORS.flight,
-      contents: [
-        { kind: 'block', type: 'drone_takeoff' },
-        { kind: 'block', type: 'drone_land' },
-      ],
-    },
-    {
-      kind: 'category',
-      name: 'Bewegen',
-      colour: COLORS.move,
-      contents: Object.keys(DIRECTIONS).map((direction) => move(direction)),
-    },
-    {
-      kind: 'category',
-      name: 'Draaien',
-      colour: COLORS.turn,
-      contents: [
-        { kind: 'block', type: 'drone_turn', fields: { SIDE: 'left', DEG: 90 } },
-        { kind: 'block', type: 'drone_turn', fields: { SIDE: 'right', DEG: 90 } },
-      ],
-    },
-    {
-      kind: 'category',
-      name: 'Herhalen',
-      colour: COLORS.loop,
-      contents: [{ kind: 'block', type: 'drone_repeat', fields: { TIMES: 4 } }],
-    },
-  ],
-};
+/** Categorieën van de toolbox. De sleutels gebruik je in `buildToolbox()` en in de missies. */
+export const CATEGORIES = Object.freeze({
+  start: {
+    kind: 'category',
+    name: 'Start',
+    colour: COLORS.start,
+    contents: [{ kind: 'block', type: 'drone_start' }],
+  },
+  flight: {
+    kind: 'category',
+    name: 'Vliegen',
+    colour: COLORS.flight,
+    contents: [
+      { kind: 'block', type: 'drone_takeoff' },
+      { kind: 'block', type: 'drone_land' },
+    ],
+  },
+  move: {
+    kind: 'category',
+    name: 'Bewegen',
+    colour: COLORS.move,
+    contents: Object.keys(DIRECTIONS).map((direction) => move(direction)),
+  },
+  turn: {
+    kind: 'category',
+    name: 'Draaien',
+    colour: COLORS.turn,
+    contents: [
+      { kind: 'block', type: 'drone_turn', fields: { SIDE: 'left', DEG: 90 } },
+      { kind: 'block', type: 'drone_turn', fields: { SIDE: 'right', DEG: 90 } },
+    ],
+  },
+  repeat: {
+    kind: 'category',
+    name: 'Herhalen',
+    colour: COLORS.loop,
+    contents: [{ kind: 'block', type: 'drone_repeat', fields: { TIMES: 4 } }],
+  },
+});
+
+/** Maakt een toolbox met alleen de gegeven categorieën (in vaste volgorde). */
+export function buildToolbox(categories = Object.keys(CATEGORIES)) {
+  return {
+    kind: 'categoryToolbox',
+    contents: Object.keys(CATEGORIES)
+      .filter((key) => categories.includes(key))
+      .map((key) => CATEGORIES[key]),
+  };
+}
+
+/** Volledige toolbox (vrij spel). */
+export const TOOLBOX = buildToolbox();

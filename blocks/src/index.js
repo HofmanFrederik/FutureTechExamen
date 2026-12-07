@@ -2,10 +2,21 @@
 import * as Blockly from 'blockly';
 import * as nl from 'blockly/msg/nl';
 import { validateCommands } from '@drone-academy/shared';
-import { defineDroneBlocks, TOOLBOX } from './definitions.js';
+import { buildToolbox, defineDroneBlocks, TOOLBOX } from './definitions.js';
+import './theme.css';
 import './blockly.css';
 
-export { TOOLBOX, DIRECTIONS } from './definitions.js';
+export { TOOLBOX, DIRECTIONS, CATEGORIES, buildToolbox } from './definitions.js';
+export {
+  MISSIONS,
+  TAKEOFF_HEIGHT_CM,
+  getMission,
+  loadProgress,
+  completeMission,
+  resetProgress,
+  isUnlocked,
+} from './missions.js';
+export { createMissionMap, createMissionBrief } from './mission-map.js';
 
 /** Maximum aantal commando's na het uitrollen van lussen (een batterij gaat maar ±7 minuten mee). */
 export const MAX_COMMANDS = 100;
@@ -22,15 +33,33 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
     toolbox,
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 1.1 },
-    grid: { spacing: 24, length: 2, colour: '#ddd', snap: true },
+    grid: { spacing: 24, length: 2, colour: '#e3e7eb', snap: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
 
+  addStartBlock(workspace);
+  return workspace;
+}
+
+/** Zet een Start-blok linksboven in de werkruimte. */
+function addStartBlock(workspace) {
   const start = workspace.newBlock('drone_start');
   start.initSvg();
   start.render();
   start.moveBy(40, 40);
-  return workspace;
+  return start;
+}
+
+/**
+ * Bereidt de werkruimte voor op een missie: toolbox met alleen de toegelaten blokken
+ * en een lege werkruimte met een Start-blok. Zonder missie: vrij spel met alle blokken.
+ * @param {import('blockly').WorkspaceSvg} workspace
+ * @param {import('./missions.js').Mission | null} mission
+ */
+export function applyMission(workspace, mission) {
+  workspace.updateToolbox(mission ? buildToolbox(mission.categories) : TOOLBOX);
+  workspace.clear();
+  addStartBlock(workspace);
 }
 
 /** Zet één blok om naar commando's (recursief, zodat een herhaal-blok later makkelijk past). */

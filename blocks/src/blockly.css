@@ -1,10 +1,21 @@
 /* Stijl van de Blockly-werkruimte. Wordt geladen door src/index.js, dus ook op het grote scherm. */
 .blocklyToolbox {
-  background: #151b30;
+  background: var(--da-bg);
+  border-right: 1px solid var(--da-border);
   padding-top: 8px;
 }
 
 .blocklyToolboxCategoryLabel {
-  color: #f2f4f8;
+  color: var(--da-text);
+  font-family: var(--da-font);
   font-size: 15px;
+}
+
+.blocklyMainBackground {
+  fill: var(--da-bg) !important;
+}
+
+.blocklyFlyoutBackground {
+  fill: var(--da-surface) !important;
+  fill-opacity: 1 !important;
 }
