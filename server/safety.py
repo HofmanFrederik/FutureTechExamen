@@ -75,6 +75,9 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
         elif name == "land":
             z, flying = 0.0, False
         elif name == "turn":
+            if abs(command["deg"]) > config.MAX_TURN_DEG:
+                deg = command["deg"]
+                return [f"Stap {i} (turn {deg:g}°): maximaal {config.MAX_TURN_DEG}° per draai"]
             yaw += command["deg"]
         else:
             forward = {"forward": cm, "back": -cm}.get(name, 0)

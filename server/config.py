@@ -10,6 +10,7 @@ RADIO_URI = os.getenv("RADIO_URI", "radio://0/80/2M/E7E7E7E7E7")
 
 SPEED_CM_S = 20  # vliegsnelheid (ook gebruiken in de simulatie!)
 TURN_DEG_S = 90  # draaisnelheid
+MAX_TURN_DEG = 360  # grotere draai weigeren, = max van het draai-blokje (blocks/src/definitions.js)
 TAKEOFF_CM = 50  # hoogte na "takeoff"
 # Startplek zonder laadstation in het level, = DEFAULT_START in world/src/simulate.js
 DEFAULT_START_CM = (20.0, 20.0)

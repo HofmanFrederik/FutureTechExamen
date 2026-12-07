@@ -29,6 +29,7 @@ export const MESSAGE_TYPES = Object.freeze({
   stop: 'stop',
   level: 'level',
   position: 'position',
+  error: 'error', // server → scherm: programma geweigerd, data = lijst met redenen
   fleet: 'fleet', // scherm → server: batterij van de zwerm, enkel voor het dashboard
 });
 
