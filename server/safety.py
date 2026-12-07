@@ -24,6 +24,27 @@ def zone_of(level: dict | None) -> tuple[float, float]:
     return DEFAULT_ZONE_CM
 
 
+def blocked_direction(motion, ranges_cm: dict) -> str | None:
+    """Naam van de richting waarin de drone beweegt en een obstakel te dichtbij ziet, anders None.
+
+    `motion` = (vooruit, links, omhoog) van de lopende beweging, `ranges_cm` = Multi-ranger
+    {"front", "back", "left", "right", "up"} in cm (None = niets gezien). Enkel de bewegingsrichting
+    telt, anders zou opstijgen naast een muur al een noodstop geven.
+    """
+    forward, left, up = motion
+    for name, moving in (
+        ("front", forward > 0),
+        ("back", forward < 0),
+        ("left", left > 0),
+        ("right", left < 0),
+        ("up", up > 0),
+    ):
+        seen = ranges_cm.get(name)
+        if moving and seen is not None and seen < config.MIN_CLEARANCE_CM:
+            return name
+    return None
+
+
 def start_of(level: dict | None) -> tuple[float, float]:
     """Startplek van de drone: het laadstation in het level, anders de standaardplek."""
     items = (level or {}).get("items")
@@ -121,3 +142,14 @@ def flight_seconds(commands: list[dict]) -> float:
     if flying:  # geen land-blokje: de server landt zelf (runner.py)
         seconds += z / config.SPEED_CM_S
     return seconds
+
+
+if __name__ == "__main__":  # zelftest: python safety.py
+    near = {"front": 20, "back": 10, "left": None, "right": 500, "up": None}
+    assert blocked_direction((50, 0, 0), near) == "front"
+    assert blocked_direction((-50, 0, 0), near) == "back"
+    assert blocked_direction((0, 50, 0), near) is None  # links ziet niets
+    assert blocked_direction((0, -50, 0), near) is None  # rechts is ver weg
+    assert blocked_direction((0, 0, 0), near) is None  # stilhangen naast een muur mag
+    assert blocked_direction((0, 0, 10), {"up": 25}) == "up"
+    print("safety zelftest ok")
