@@ -1,0 +1,10 @@
+/* Stijl van de Blockly-werkruimte. Wordt geladen door src/index.js, dus ook op het grote scherm. */
+.blocklyToolbox {
+  background: #151b30;
+  padding-top: 8px;
+}
+
+.blocklyToolboxCategoryLabel {
+  color: #f2f4f8;
+  font-size: 15px;
+}

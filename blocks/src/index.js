@@ -3,8 +3,12 @@ import * as Blockly from 'blockly';
 import * as nl from 'blockly/msg/nl';
 import { validateCommands } from '@drone-academy/shared';
 import { defineDroneBlocks, TOOLBOX } from './definitions.js';
+import './blockly.css';
 
 export { TOOLBOX, DIRECTIONS } from './definitions.js';
+
+/** Maximum aantal commando's na het uitrollen van lussen (een batterij gaat maar ±7 minuten mee). */
+export const MAX_COMMANDS = 100;
 
 Blockly.setLocale(nl);
 defineDroneBlocks();
@@ -43,6 +47,12 @@ function blockToCommands(block) {
       const deg = Number(block.getFieldValue('DEG'));
       return [{ cmd: 'turn', deg: block.getFieldValue('SIDE') === 'left' ? deg : -deg }];
     }
+    case 'drone_repeat': {
+      // Een lus wordt uitgerold tot een platte lijst: de drone kent geen lussen.
+      const body = chainToCommands(block.getInputTargetBlock('DO'));
+      const times = Number(block.getFieldValue('TIMES'));
+      return Array.from({ length: times }, () => body).flat();
+    }
     default:
       return [];
   }
@@ -65,6 +75,11 @@ function chainToCommands(block) {
 export function toCommands(workspace) {
   const start = workspace.getBlocksByType('drone_start', true)[0];
   const commands = start ? chainToCommands(start.getNextBlock()) : [];
+  if (commands.length > MAX_COMMANDS) {
+    throw new Error(
+      `Te veel commando's (${commands.length}). Maximum is ${MAX_COMMANDS}: gebruik minder herhalingen.`,
+    );
+  }
   const errors = validateCommands(commands);
   if (errors.length) throw new Error(errors.join('\n'));
   return commands;
@@ -76,11 +91,26 @@ export function countBlocks(workspace) {
   return start ? start.getDescendants(false).length - 1 : 0;
 }
 
-/** Roept `callback(commands)` op telkens de blokjes veranderen. */
+/** Telt hoeveel herhaal-blokken er onder Start gebruikt worden (voor de sterren). */
+export function countLoops(workspace) {
+  const start = workspace.getBlocksByType('drone_start', true)[0];
+  if (!start) return 0;
+  return start.getDescendants(false).filter((b) => b.type === 'drone_repeat' && b.isEnabled())
+    .length;
+}
+
+/**
+ * Roept `callback(commands, error)` op telkens de blokjes veranderen.
+ * Bij een fout (bv. te veel commando's) is `commands` null en `error` de fout.
+ */
 export function onCommandsChange(workspace, callback) {
   const listener = (event) => {
     if (event.isUiEvent) return;
-    callback(toCommands(workspace));
+    try {
+      callback(toCommands(workspace), null);
+    } catch (error) {
+      callback(null, error);
+    }
   };
   workspace.addChangeListener(listener);
   return () => workspace.removeChangeListener(listener);

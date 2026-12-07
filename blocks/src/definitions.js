@@ -7,7 +7,11 @@ export const COLORS = Object.freeze({
   flight: '#22c55e',
   move: '#3b82f6',
   turn: '#a855f7',
+  loop: '#ec4899',
 });
+
+/** Maximum aantal herhalingen in één herhaal-blok. */
+export const MAX_REPEAT = 10;
 
 /** Richtingen in het vlieg-blok → commando uit het contract. */
 export const DIRECTIONS = Object.freeze({
@@ -81,6 +85,19 @@ const BLOCKS = [
     colour: COLORS.turn,
     tooltip: 'Draai de drone ter plaatse.',
   },
+  {
+    type: 'drone_repeat',
+    message0: '🔁 herhaal %1 keer',
+    args0: [
+      { type: 'field_number', name: 'TIMES', value: 4, min: 1, max: MAX_REPEAT, precision: 1 },
+    ],
+    message1: '%1',
+    args1: [{ type: 'input_statement', name: 'DO' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: COLORS.loop,
+    tooltip: 'Voer de blokjes erin een aantal keer na elkaar uit.',
+  },
 ];
 
 let defined = false;
@@ -131,6 +148,12 @@ export const TOOLBOX = {
         { kind: 'block', type: 'drone_turn', fields: { SIDE: 'left', DEG: 90 } },
         { kind: 'block', type: 'drone_turn', fields: { SIDE: 'right', DEG: 90 } },
       ],
+    },
+    {
+      kind: 'category',
+      name: 'Herhalen',
+      colour: COLORS.loop,
+      contents: [{ kind: 'block', type: 'drone_repeat', fields: { TIMES: 4 } }],
     },
   ],
 };
