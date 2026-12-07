@@ -20,7 +20,8 @@ export {
 } from './missions.js';
 export { createMissionMap, createMissionBrief } from './mission-map.js';
 export { MAX_COMMANDS, toCommands, countBlocks, countLoops, onCommandsChange } from './program.js';
-export { scoreMission, finishAttempt, resetAttempts } from './stars.js';
+export { scoreMission, finishAttempt, finishChallenge, resetAttempts } from './stars.js';
+export { createChallenge, scoreChallenge } from './challenge.js';
 export { createResultCard } from './result-card.js';
 export { checkMission } from './mission-check.js';
 export { checkProgram } from './program-check.js';

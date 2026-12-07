@@ -8,6 +8,7 @@
 // Zonder "gelukt" zijn er geen sterren, ook al zijn de andere voorwaarden in orde.
 import { countBlocks, countLoops } from './program.js';
 import { completeMission, loadProgress } from './missions.js';
+import { scoreChallenge } from './challenge.js';
 
 /**
  * @typedef {object} Score
@@ -56,15 +57,33 @@ export function resetAttempts() {
  * @returns {Score & { progress: Record<string, number> }}
  */
 export function finishAttempt(workspace, mission, success) {
-  const attempt = (attempts.get(mission.id) ?? 0) + 1;
-  attempts.set(mission.id, attempt);
-
+  const attempt = nextAttempt(mission);
   const score = scoreMission(mission, {
     success,
     blocks: countBlocks(workspace),
     loops: countLoops(workspace),
     attempt,
   });
-  const progress = success ? completeMission(mission.id, score.stars) : loadProgress();
+  return save(mission, { ...score, attempt });
+}
+
+/**
+ * Zoals finishAttempt(), maar voor een uitdaging uit de level creator.
+ * @param {import('./missions.js').Mission} challenge  Uit `map.setChallenge()`.
+ * @param {{ result: string, hoops: number, coins: number }} outcome  Uit de simulatie van world/.
+ */
+export function finishChallenge(challenge, outcome) {
+  const attempt = nextAttempt(challenge);
+  return save(challenge, { ...scoreChallenge(challenge, outcome), attempt });
+}
+
+function nextAttempt(mission) {
+  const attempt = (attempts.get(mission.id) ?? 0) + 1;
+  attempts.set(mission.id, attempt);
+  return attempt;
+}
+
+function save(mission, score) {
+  const progress = score.success ? completeMission(mission.id, score.stars) : loadProgress();
   return { ...score, progress };
 }

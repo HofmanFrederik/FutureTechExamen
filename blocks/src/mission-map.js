@@ -1,5 +1,6 @@
 // Levelkaart en missie-uitleg (issue #11). Gewone DOM, geen framework.
 import { isUnlocked, loadProgress, MISSIONS } from './missions.js';
+import { createChallenge } from './challenge.js';
 import './mission-map.css';
 
 const starsText = (count) => '★'.repeat(count) + '☆'.repeat(3 - count);
@@ -7,10 +8,11 @@ const starsText = (count) => '★'.repeat(count) + '☆'.repeat(3 - count);
 /**
  * Toont de levelkaart: één kaartje per missie plus "Vrij spel".
  * Gesloten missies (vorige nog niet gehaald) kan je niet kiezen.
+ * Met `setChallenge(level)` komt er een kaartje "Uitdaging" bij, dat altijd open is.
  *
  * @param {HTMLElement} container
  * @param {{ onSelect: (mission: import('./missions.js').Mission | null) => void, unlockAll?: boolean }} options
- * @returns {{ update: (progress?: Record<string, number>) => void, select: (id: string | null) => void }}
+ * @returns {{ update: (progress?: Record<string, number>) => void, select: (id: string | null) => void, setChallenge: (level: object) => import('./missions.js').Mission }}
  */
 export function createMissionMap(container, { onSelect, unlockAll = false }) {
   const list = document.createElement('ol');
@@ -18,11 +20,13 @@ export function createMissionMap(container, { onSelect, unlockAll = false }) {
   container.replaceChildren(list);
 
   let selected = null;
+  let challenge = null;
   let progress = loadProgress();
 
   const select = (id) => {
-    const mission = MISSIONS.find((m) => m.id === id) ?? null;
-    if (mission && !unlockAll && !isUnlocked(mission.id, progress)) return;
+    const isChallenge = Boolean(challenge) && id === challenge.id;
+    const mission = isChallenge ? challenge : (MISSIONS.find((m) => m.id === id) ?? null);
+    if (mission && !isChallenge && !unlockAll && !isUnlocked(mission.id, progress)) return;
     selected = mission?.id ?? null;
     render();
     onSelect(mission);
@@ -76,6 +80,18 @@ export function createMissionMap(container, { onSelect, unlockAll = false }) {
           locked: !unlockAll && !isUnlocked(mission.id, progress),
         }),
       ),
+      ...(challenge
+        ? [
+            card({
+              id: challenge.id,
+              number: '🎯',
+              title: challenge.title,
+              subtitle: challenge.learns,
+              stars: progress[challenge.id] ?? 0,
+              locked: false,
+            }),
+          ]
+        : []),
       card({
         id: null,
         number: '∞',
@@ -108,6 +124,12 @@ export function createMissionMap(container, { onSelect, unlockAll = false }) {
     },
     /** Kies een missie via code (null = vrij spel). */
     select,
+    /** Zet een level uit de level creator als "Uitdaging" op de kaart en geeft ze terug. */
+    setChallenge(level) {
+      challenge = createChallenge(level);
+      render();
+      return challenge;
+    },
   };
 }
 
@@ -133,7 +155,7 @@ export function createMissionBrief(container) {
     }
     const index = MISSIONS.indexOf(mission) + 1;
     const title = document.createElement('h2');
-    title.textContent = `Missie ${index}: ${mission.title}`;
+    title.textContent = mission.challenge ? mission.title : `Missie ${index}: ${mission.title}`;
     const goal = document.createElement('p');
     goal.className = 'da-brief__goal';
     goal.textContent = mission.goal;
