@@ -9,6 +9,7 @@ import math
 
 import config
 from contract import COMMANDS, DEFAULT_ZONE_CM, MAX_HEIGHT_CM
+from obstacles import first_hazard
 
 MARGIN_CM = 0.01  # afrondingsfoutjes (bv. cos 90° ≠ precies 0) niet als fout tellen
 
@@ -88,6 +89,7 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
 
     for i, command in enumerate(commands, start=1):
         name, cm = command["cmd"], command.get("cm", 0)
+        before = (x, y, z)
         if name == "takeoff":
             if not flying:
                 z, flying = config.TAKEOFF_CM, True
@@ -118,6 +120,10 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
         inside_y = -MARGIN_CM <= y <= depth + MARGIN_CM
         if not (inside_x and inside_y):
             return [f"{step}: de drone zou buiten de vliegzone vliegen ({x:.0f}, {y:.0f})"]
+        hazard = first_hazard(level, before, (x, y, z))
+        if hazard:
+            what = "in de lava" if hazard == "lava" else "tegen een muur"
+            return [f"{step}: de drone zou {what} vliegen"]
     return []
 
 

@@ -11,6 +11,11 @@ RADIO_URI = os.getenv("RADIO_URI", "radio://0/80/2M/E7E7E7E7E7")
 SPEED_CM_S = 20  # vliegsnelheid (ook gebruiken in de simulatie!)
 TURN_DEG_S = 90  # draaisnelheid
 MAX_TURN_DEG = 360  # grotere draai weigeren, = max van het draai-blokje (blocks/src/definitions.js)
+LAVA_HIT_Z_CM = 20  # lager dan dit boven lava = verbrand (= SIM.lavaHitZCm in world)
+WALL_THICKNESS_CM = 5  # = SIM.wallThicknessCm
+WALL_TOP_MARGIN_CM = 5  # een muur telt tot zoveel cm boven zijn hoogte (= SWARM.lavaZCm)
+PATH_STEP_CM = 2  # zo vaak controleren we onderweg op muren en lava (= SIM.stepCm)
+RANGER_MAX_CM = 300  # zo ver ziet de nep-Multi-ranger
 MIN_CLEARANCE_CM = 30  # Multi-ranger: zo dichtbij een obstakel of drone in je vliegrichting = stoppen en landen
 TAKEOFF_CM = 50  # hoogte na "takeoff"
 # Startplek zonder laadstation in het level, = DEFAULT_START in world/src/simulate.js

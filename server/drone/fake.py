@@ -8,16 +8,22 @@ import math
 
 import battery
 import config
+from obstacles import ranges_at
+from safety import blocked_direction, start_of
 
 
 class FakeDrone:
     name = "fake"
     connected = True
+    simulated_ranger = True  # de echte drone leest zijn Multi-ranger zelf uit (False)
 
     def __init__(self) -> None:
         self.x = self.y = self.z = 0.0
         self.yaw = 0.0  # kijkrichting in graden, 0 = +x, 90 = +y (links)
         self.battery: float | None = config.FAKE_BATTERY_PCT
+        self.level_of = lambda: None  # main.py zet hier het laatste level in
+        self.on_obstacle = None  # main.py zet hier een functie in
+        self._motion = (0.0, 0.0, 0.0)  # (vooruit, links, omhoog) van de lopende beweging
 
     @property
     def position(self) -> dict[str, float]:
@@ -54,7 +60,11 @@ class FakeDrone:
         rad = math.radians(self.yaw)
         dx = forward * math.cos(rad) - left * math.sin(rad)
         dy = forward * math.sin(rad) + left * math.cos(rad)
-        await self._fly_to(self.x + dx, self.y + dy, self.z + up)
+        self._motion = (forward, left, up)
+        try:
+            await self._fly_to(self.x + dx, self.y + dy, self.z + up)
+        finally:
+            self._motion = (0.0, 0.0, 0.0)
 
     async def turn(self, deg: float) -> None:
         """Draait in kleine stapjes, zodat de kijkrichting ook klopt na een noodstop."""
@@ -80,4 +90,18 @@ class FakeDrone:
             self.x = start[0] + (x - start[0]) * t
             self.y = start[1] + (y - start[1]) * t
             self.z = start[2] + (z - start[2]) * t
+            self._check_ranger()
             await asyncio.sleep(1 / config.POSITION_HZ)
+
+    def _check_ranger(self) -> None:
+        """Nep-Multi-ranger: een muur te dichtbij in de vliegrichting wordt gemeld zoals bij de echte
+        drone (main.on_obstacle stopt en landt)."""
+        if not (self.simulated_ranger and self.on_obstacle and any(self._motion)):
+            return
+        level = self.level_of()
+        sx, sy = start_of(level)
+        ranges = ranges_at(level, sx + self.x, sy + self.y, self.z, self.yaw)
+        direction = blocked_direction(self._motion, ranges)
+        if direction:
+            self._motion = (0.0, 0.0, 0.0)  # maar één keer melden per beweging
+            self.on_obstacle(direction)

@@ -36,6 +36,7 @@ EMERGENCY_FACTOR = 3  # noodlanding gaat zoveel sneller dan normaal
 
 class CrazyflieDrone(FakeDrone):
     name = "real"
+    simulated_ranger = False  # we lezen het echte Multi-ranger deck uit
 
     def __init__(self) -> None:
         super().__init__()
@@ -51,7 +52,6 @@ class CrazyflieDrone(FakeDrone):
         self.on_obstacle = None  # main.py zet hier een functie in
         self._has_ranger = False  # Multi-ranger deck gevonden?
         self._ranges: dict[str, float | None] = {}  # laatste Multi-ranger meting (cm)
-        self._motion = (0.0, 0.0, 0.0)  # (vooruit, links, omhoog) van de lopende beweging
 
     @property
     def position(self) -> dict[str, float]:
@@ -205,12 +205,10 @@ class CrazyflieDrone(FakeDrone):
         if distance == 0:
             return
         v = config.SPEED_CM_S / 100 / distance  # m/s per cm, in de richting van de beweging
-        self._motion = (forward, left, up)
         self.mc.start_linear_motion(forward * v, left * v, up * v)
         try:
             await super().move(forward, left, up)  # wacht de juiste tijd, houdt positie bij
         finally:
-            self._motion = (0.0, 0.0, 0.0)
             self._hold()
             self._sync()
 
