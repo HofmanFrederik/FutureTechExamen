@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Blocks · Drone Academy</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div class="page" data-view="blocks">
+      <nav id="map" class="page__map" aria-label="Missies"></nav>
+      <header class="page__brief">
+        <div id="brief"></div>
+        <button type="button" id="open-menu" class="menu-button" aria-label="Menu">⋯</button>
+      </header>
+      <div class="tabs" role="group" aria-label="Weergave">
+        <button type="button" data-view="blocks" aria-pressed="true">Blokjes</button>
+        <button type="button" data-view="code" aria-pressed="false">Python</button>
+      </div>
+      <main id="blockly" class="page__workspace"></main>
+      <div class="page__done">
+        <button type="button" id="done" class="done-button">▶ Start de vlucht</button>
+      </div>
+      <aside class="page__code">
+        <h3>Jouw code in Python</h3>
+        <div id="code"></div>
+        <p id="count"></p>
+      </aside>
+    </div>
+    <dialog id="menu" class="menu">
+      <h2>Menu</h2>
+      <form method="dialog" class="menu__buttons">
+        <button id="reset">Voortgang wissen</button>
+        <button>Sluiten</button>
+      </form>
+      <details>
+        <summary>Commando-JSON (voor simulatie en drone)</summary>
+        <pre id="output"></pre>
+      </details>
+      <details>
+        <summary>Level-JSON (voor de 3D-wereld)</summary>
+        <pre id="level"></pre>
+      </details>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

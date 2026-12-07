@@ -1,0 +1,538 @@
+/* Grote scherm. Kleuren en lettertype komen uit de huisstijl van blocks/ (theme.css, --da-*). */
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --gap: 12px;
+  --radius: 14px;
+  --shadow: 0 4px 16px rgb(29 39 51 / 10%), 0 1px 3px rgb(29 39 51 / 8%);
+  --danger: #d50000;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--da-font);
+  background: var(--da-surface);
+  color: var(--da-text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+button {
+  font: inherit;
+}
+
+/* ---------- Bovenbalk: logo, missies, verbinding ---------- */
+
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--da-border);
+  background: var(--da-bg);
+}
+
+#brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+#brand svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: var(--da-accent-text);
+  stroke-width: 2.2;
+}
+
+#brand rect {
+  fill: var(--da-accent);
+  stroke: none;
+}
+
+#brand strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#map {
+  flex: 1;
+  min-width: 0;
+}
+
+/* De missiekaart van blocks/ zit in de bovenbalk: eigen rand en wit vlak zijn dan dubbel. */
+#map .da-map {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  scrollbar-width: thin;
+}
+
+/* Kaartjes niet laten krimpen: liever scrollen dan tekst op drie regels. */
+#map .da-map > li {
+  flex: none;
+}
+
+#map .da-map__card {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Verbinding onder het logo, zoals in de gsm-editor. */
+#status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--da-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#status::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--da-success);
+  content: '';
+}
+
+#status.offline {
+  color: #a31515;
+  font-weight: 600;
+}
+
+#status.offline::before {
+  background: var(--danger);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- Blokjes links, wereld rechts ---------- */
+
+#layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  padding: var(--gap);
+}
+
+#blockly,
+#stage {
+  min-height: 0;
+  border: 1px solid var(--da-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+#blockly {
+  background: var(--da-bg);
+}
+
+#stage {
+  position: relative;
+  background: #000;
+}
+
+#world {
+  position: absolute;
+  inset: 0;
+}
+
+/* "Wat zie je?"-knop op de simulatie, boven de STOP-knop. */
+#legend {
+  position: absolute;
+  right: var(--gap);
+  bottom: 140px;
+}
+
+/* Zwevende kaartjes boven de wereld. */
+#info,
+#qr,
+#controls {
+  position: absolute;
+  border: 1px solid var(--da-border);
+  border-radius: var(--radius);
+  background: var(--da-bg);
+  color: var(--da-text);
+  box-shadow: var(--shadow);
+}
+
+/* Opdracht en Python-code linksboven. */
+#info {
+  top: var(--gap);
+  left: var(--gap);
+  width: min(340px, calc(100% - 200px));
+  max-height: calc(100% - 170px);
+  overflow: auto;
+}
+
+#info > details {
+  margin: 0 16px 16px;
+  border-top: 1px solid var(--da-border);
+}
+
+#info > details > summary {
+  padding: 12px 0 0;
+  color: var(--da-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#info > details > summary:hover {
+  color: var(--da-accent-text);
+}
+
+#info > details[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* QR-code naar de gsm-editor rechtsboven. Klikken = groot voor de jury. */
+#qr {
+  top: var(--gap);
+  right: var(--gap);
+  width: 150px;
+  padding: 10px;
+  font-size: 13px;
+  text-align: center;
+  cursor: zoom-in;
+  transition: transform 0.2s;
+}
+
+#qr canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+#qr p {
+  margin: 8px 0 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+#qr small {
+  color: var(--da-muted);
+  font-size: 11px;
+}
+
+#qr.big {
+  top: 50%;
+  right: 50%;
+  z-index: 10;
+  width: min(420px, 80%);
+  padding: 20px;
+  transform: translate(50%, -50%);
+  font-size: 18px;
+  cursor: zoom-out;
+}
+
+#qr.big small {
+  font-size: 14px;
+}
+
+/* ---------- Actiebalk onderaan; rechtsonder blijft vrij voor STOP ---------- */
+
+#controls {
+  bottom: var(--gap);
+  left: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: calc(100% - 220px);
+  padding: 12px;
+}
+
+#feedback {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#feedback:empty {
+  display: none;
+}
+
+/* Fout: 3 keer knipperen (traag genoeg om veilig te zijn), daarna rustig rood. */
+#feedback.error {
+  padding: 8px 12px;
+  border: 2px solid #d40000;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #a30000;
+  font-weight: 700;
+  animation: error-flash 0.6s ease-in-out 3;
+}
+
+@keyframes error-flash {
+  50% {
+    background: #d40000;
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #feedback.error {
+    animation: none;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#controls button {
+  padding: 12px 20px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: 10px;
+  background: var(--da-bg);
+  color: var(--da-text);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+#controls button:hover:not(:disabled) {
+  border-color: var(--da-accent);
+}
+
+#controls button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+#controls button.primary {
+  border-color: var(--da-accent);
+  background: var(--da-accent);
+}
+
+#controls button.primary:hover:not(:disabled) {
+  background: #2fb8e8;
+}
+
+#controls button.go {
+  border-color: var(--da-success);
+  background: var(--da-success);
+  color: #fff;
+}
+
+#controls button.go:hover:not(:disabled) {
+  background: #278a4e;
+}
+
+#controls button:disabled {
+  border-color: var(--da-border);
+  background: var(--da-surface);
+  color: var(--da-border-strong);
+  cursor: not-allowed;
+}
+
+/* ---------- Veiligheid ---------- */
+
+#warning {
+  position: fixed;
+  right: 24px;
+  bottom: 136px;
+  z-index: 20;
+  max-width: 220px; /* smal: mag de actiebalk naast zich niet bedekken */
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0d58a;
+  border-left: 4px solid #e0a800;
+  border-radius: 10px;
+  background: #fff8e1;
+  color: #5c3c00;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* Grote rode noodstop rechtsonder, altijd bovenop. */
+#stop {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 180px;
+  padding: 16px 28px;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 2px var(--danger),
+    0 8px 24px rgb(213 0 0 / 45%);
+  transition: transform 0.1s;
+}
+
+#stop small {
+  justify-self: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 20%);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+#stop:hover {
+  background: #e00000;
+}
+
+#stop:active {
+  background: #8e0000;
+  transform: scale(0.97);
+}
+
+/* ---------- Gsm: alles onder elkaar, niets over elkaar ---------- */
+
+@media (max-width: 760px) {
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    display: block;
+    padding-bottom: 84px; /* plaats voor de vaste STOP-balk */
+  }
+
+  #topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 10px 12px 0;
+  }
+
+  #map .da-map {
+    padding-block: 8px;
+  }
+
+  #layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Volgorde: opdracht, blokjes bouwen, simulatie, knoppen. display: contents haalt het
+     vak rond de wereld weg, zodat de blokjes ertussen kunnen. */
+  #stage {
+    display: contents;
+  }
+
+  #info {
+    order: 1;
+  }
+
+  #blockly {
+    order: 2;
+  }
+
+  #world {
+    order: 3;
+  }
+
+  #controls {
+    order: 4;
+  }
+
+  #info,
+  #controls {
+    position: static;
+  }
+
+  #info {
+    flex: none;
+    width: auto;
+    max-height: none;
+  }
+
+  /* De wereld staat vlak boven de knoppen, zo zie je de testvlucht. */
+  #world {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 300px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #000;
+  }
+
+  #controls {
+    max-width: none;
+  }
+
+  #legend {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+  }
+
+  .buttons > button {
+    flex: 1 1 auto;
+  }
+
+  /* Je zit al op een gsm: een QR-code scannen kan niet. */
+  #qr {
+    display: none;
+  }
+
+  /* Zo hoog dat de blokjesknoppen meteen boven de STOP-balk zichtbaar zijn. */
+  #blockly {
+    flex: none;
+    height: max(340px, calc(100dvh - 450px));
+  }
+
+  #stop {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    padding: 12px;
+    font-size: 24px;
+  }
+
+  #stop small {
+    display: none; /* een gsm heeft geen spatiebalk */
+  }
+
+  #warning {
+    right: 12px;
+    bottom: 90px;
+    left: 12px;
+    max-width: none;
+  }
+}

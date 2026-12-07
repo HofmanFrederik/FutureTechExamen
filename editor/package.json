@@ -1,0 +1,16 @@
+{
+  "name": "@drone-academy/editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gsm-editor voor de leerkracht: level bouwen, QR-code, haalbaarheidscheck (Tibo).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@drone-academy/shared": "*",
+    "three": "^0.187.0"
+  }
+}

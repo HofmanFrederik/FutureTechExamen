@@ -1,0 +1,46 @@
+/* Stijl van de Blockly-werkruimte. Wordt geladen door src/index.js, dus ook op het grote scherm. */
+
+/* Het hele vlak met toolbox en blokjes: afgeronde hoeken en een lichtgrijze rand. */
+.injectionDiv {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--da-border);
+}
+
+.blocklyMainBackground {
+  fill: var(--da-bg) !important;
+}
+
+/* Dunne, afgeronde scrollbalken (de dikte staat in src/index.js). */
+.blocklyScrollbarHandle {
+  fill: var(--da-border-strong) !important;
+  fill-opacity: 1 !important;
+  rx: 3px;
+  ry: 3px;
+}
+
+.blocklyScrollbarHandle:hover {
+  fill: var(--da-muted) !important;
+}
+
+.blocklyScrollbarBackground {
+  fill: transparent !important;
+}
+
+/* Prullenmand wordt rood als je er een blok boven sleept. */
+.blocklyTrash.blocklyTrashOpen > image,
+.blocklyTrash.blocklyTrashOpen > .blocklyTrashLid {
+  opacity: 1;
+  filter: brightness(0) saturate(100%) invert(27%) sepia(89%) saturate(3500%) hue-rotate(350deg)
+    brightness(92%);
+}
+
+/* Het blok dat verwijderd zal worden, wordt half doorzichtig. */
+.blocklyDraggingDelete {
+  opacity: 0.6;
+}
+
+/* Je kan niet op de prullenmand klikken, dus ook geen handje. */
+.blocklyTrash {
+  cursor: default !important;
+}

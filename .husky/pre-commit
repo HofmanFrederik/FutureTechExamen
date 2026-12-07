@@ -1,0 +1,6 @@
+branch=$(git rev-parse --abbrev-ref HEAD)
+if [ "$branch" = "main" ] || [ "$branch" = "dev" ]; then
+  echo "🚫 Niet committen op '$branch'. Maak een eigen branch: git switch -c feat/<map>-<beschrijving>"
+  exit 1
+fi
+npx lint-staged

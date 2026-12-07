@@ -1,0 +1,123 @@
+/* Blokkenpalet onder de werkruimte. */
+.da-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: 12px;
+  background: var(--da-bg);
+  font-family: var(--da-font);
+}
+
+.da-palette__tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.da-palette__tabs[hidden] {
+  display: none;
+}
+
+.da-palette__tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--da-border);
+  border-radius: 20px;
+  background: var(--da-bg);
+  color: var(--da-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.da-palette__tab::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--da-colour);
+}
+
+.da-palette__tab[aria-pressed='true'] {
+  border-color: var(--da-colour);
+  box-shadow: inset 0 0 0 1px var(--da-colour);
+}
+
+.da-palette__blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+.da-palette__block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--da-colour);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-palette__block::after {
+  content: '+';
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--da-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.da-palette__block:active {
+  transform: scale(0.97);
+}
+
+.da-palette button:focus-visible {
+  outline: 2px solid var(--da-accent-text);
+  outline-offset: 2px;
+}
+
+/* Waar het volgende blokje komt. */
+.da-dropzone {
+  pointer-events: none;
+}
+
+.da-dropzone rect {
+  fill: var(--da-accent-soft);
+  stroke: var(--da-accent-text);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+}
+
+.da-dropzone text {
+  fill: var(--da-accent-text);
+  font-family: var(--da-font);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+}

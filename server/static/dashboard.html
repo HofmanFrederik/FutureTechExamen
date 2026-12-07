@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drone-server dashboard</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 1.5rem; background: #f4f5f7; color: #222; }
+      h1 { margin: 0 0 1rem; font-size: 1.6rem; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
+      .tile { background: white; border-radius: 0.6rem; padding: 0.75rem 1rem; border-left: 0.4rem solid #bbb; }
+      .tile small { display: block; color: #666; font-size: 0.8rem; text-transform: uppercase; }
+      .tile b { font-size: 1.3rem; }
+      .ok { border-color: #2a9d4b; }
+      .warn { border-color: #e69500; }
+      .bad { border-color: #d00; }
+      #error { margin: 1rem 0; padding: 0.75rem 1rem; border-radius: 0.6rem; background: #fde8e8; }
+      .buttons { margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      button { font-size: 1.1rem; padding: 0.6rem 1.2rem; border-radius: 0.4rem; border: 1px solid #999; }
+      #stop { background: #d00; color: white; font-weight: bold; border: none; font-size: 1.4rem; }
+      .swarm { margin: 1rem 0; }
+      .swarm h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+      #fleet { display: grid; grid-template-columns: repeat(32, 10px); gap: 1px; }
+      #fleet div { width: 10px; height: 10px; }
+      #fleet div.active { outline: 1px solid #fff; }
+      #log { font: 0.85rem monospace; white-space: pre; max-height: 40vh; overflow: auto; background: white;
+        padding: 0.75rem; border-radius: 0.6rem; }
+    </style>
+  </head>
+  <body>
+    <h1>🚁 Drone-server dashboard</h1>
+
+    <div class="tiles">
+      <div class="tile" id="t-server"><small>Server</small><b id="server">…</b></div>
+      <div class="tile" id="t-drone"><small>Drone</small><b id="drone">…</b></div>
+      <div class="tile" id="t-battery"><small>Batterij</small><b id="battery">…</b></div>
+      <div class="tile" id="t-state"><small>Toestand</small><b id="state">…</b></div>
+      <div class="tile"><small>Positie (cm)</small><b id="pos">…</b></div>
+      <div class="tile" id="t-level"><small>Level van de editor</small><b id="level">…</b></div>
+      <div class="tile"><small>Verbonden schermen</small><b id="clients">…</b></div>
+    </div>
+
+    <!-- Knoppen boven de foutmelding: de STOP-knop mag nooit verspringen. -->
+    <div class="buttons">
+      <button id="stop">STOP (spatie)</button>
+      <button id="square">Testvlucht: vierkant 50 cm</button>
+      <button id="high">Test: te hoog (moet geweigerd worden)</button>
+    </div>
+
+    <div class="swarm">
+      <h2 id="fleet-title">Zwerm</h2>
+      <div id="fleet"></div>
+      <small id="fleet-legend">kleur = batterij (rood leeg, groen vol) · wit randje = hangt in het level</small>
+    </div>
+
+    <div id="error" hidden></div>
+
+    <div id="log"></div>
+
+    <script>
+      // Vierkant volgens het contract. turn +90 = linksom, blijft zo binnen de zone (start in de hoek).
+      const SQUARE = [
+        { cmd: 'takeoff' },
+        { cmd: 'forward', cm: 50 }, { cmd: 'turn', deg: 90 },
+        { cmd: 'forward', cm: 50 }, { cmd: 'turn', deg: 90 },
+        { cmd: 'forward', cm: 50 }, { cmd: 'turn', deg: 90 },
+        { cmd: 'forward', cm: 50 }, { cmd: 'turn', deg: 90 },
+        { cmd: 'land' },
+      ];
+      const TOO_HIGH = [{ cmd: 'takeoff' }, { cmd: 'up', cm: 200 }, { cmd: 'land' }];
+
+      const $ = (id) => document.getElementById(id);
+      const log = (text) =>
+        ($('log').textContent = `${new Date().toLocaleTimeString()}  ${text}\n${$('log').textContent}`);
+      const tile = (id, text, level) => {
+        $(id).textContent = text;
+        $(`t-${id}`).className = `tile ${level}`;
+      };
+
+      // Zwerm: een vakje per drone, kleur = batterij. De cellen worden één keer gemaakt en daarna bijgewerkt.
+      function showFleet(fleet) {
+        const grid = $('fleet');
+        if (!fleet) {
+          $('fleet-title').textContent = 'Zwerm: nog geen gegevens (open het grote scherm)';
+          return;
+        }
+        if (grid.children.length !== fleet.battery.length) {
+          grid.replaceChildren(...fleet.battery.map(() => document.createElement('div')));
+        }
+        const active = new Set(fleet.active);
+        fleet.battery.forEach((pct, i) => {
+          const cell = grid.children[i];
+          cell.style.background = `hsl(${pct * 1.2} 75% 45%)`;
+          cell.className = active.has(i) ? 'active' : '';
+          cell.title = `Drone ${i + 1}: ${pct}%${active.has(i) ? ' (in het level)' : ''}`;
+        });
+        const average = Math.round(fleet.battery.reduce((a, b) => a + b, 0) / fleet.battery.length);
+        $('fleet-title').textContent = `Zwerm · ${fleet.battery.length} drones · gemiddeld ${average}% · ${fleet.active.length} in het level`;
+      }
+
+      // Status: elke seconde /api/health opvragen.
+      async function refresh() {
+        let s;
+        try {
+          s = await (await fetch('/api/health')).json();
+        } catch {
+          tile('server', 'weg ❌', 'bad');
+          return;
+        }
+        tile('server', 'online ✅', 'ok');
+        const name = s.drone === 'real' ? 'Crazyflie' : 'Nep-drone';
+        tile('drone', `${name} · ${s.connected ? 'verbonden' : 'NIET verbonden'}`, s.connected ? 'ok' : 'bad');
+        const pct = s.battery;
+        tile('battery', pct === null ? 'onbekend' : `${pct} %`, pct === null ? 'warn' : pct <= 10 ? 'bad' : pct <= 30 ? 'warn' : 'ok');
+        const state = s.busy && s.flying ? 'vliegt (programma)' : s.flying ? 'in de lucht' : s.busy ? 'bezig' : 'op de grond';
+        tile('state', state, s.flying || s.busy ? 'warn' : 'ok');
+        $('pos').textContent = `${s.position.x} · ${s.position.y} · ${s.position.z}`;
+        tile('level', s.level ? 'ontvangen' : 'nog geen', s.level ? 'ok' : 'warn');
+        $('clients').textContent = `${s.clients} (incl. dit dashboard)`;
+        showFleet(s.fleet);
+        $('error').hidden = !s.last_error;
+        $('error').textContent = `⛔ Laatst geweigerd: ${s.last_error}`;
+      }
+      refresh();
+      setInterval(refresh, 1000);
+
+      // Websocket: testvluchten en noodstop. Verbindt opnieuw als de server herstart.
+      let socket;
+      function connect() {
+        socket = new WebSocket(`ws://${location.host}/ws`);
+        socket.onopen = () => log('✅ websocket verbonden');
+        socket.onclose = () => {
+          log('❌ websocket weg, opnieuw proberen…');
+          setTimeout(connect, 1000);
+        };
+        socket.onmessage = (event) => {
+          const { type, data } = JSON.parse(event.data);
+          if (type === 'error') log(`⛔ Geweigerd: ${data.join(' · ')}`);
+          else if (type === 'level') log('🗺 level ontvangen');
+        };
+      }
+      connect();
+
+      const send = (message) => {
+        if (socket.readyState !== WebSocket.OPEN) return log('⚠ niet verbonden, niets verstuurd');
+        socket.send(JSON.stringify(message));
+        log(`→ ${message.type}`);
+      };
+      const stop = () => send({ type: 'stop' });
+
+      $('square').onclick = () => send({ type: 'run', data: SQUARE });
+      $('high').onclick = () => send({ type: 'run', data: TOO_HIGH });
+      $('stop').onclick = stop;
+      window.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') {
+          event.preventDefault();
+          stop();
+        }
+      });
+      // Spatie mag nooit de knop met focus indrukken (bv. nog een testvlucht starten).
+      window.addEventListener('keyup', (event) => {
+        if (event.code === 'Space') event.preventDefault();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+/* Werkruimte met het palet eronder. */
+.da-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.da-editor__blocks {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.da-undo {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 40; /* boven de Blockly-tekening */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: 22px;
+  background: var(--da-bg);
+  box-shadow: 0 2px 8px rgb(29 39 51 / 12%);
+  color: var(--da-text);
+  font-family: var(--da-font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.da-undo svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Niets om ongedaan te maken: geen knop in de weg. */
+.da-undo:disabled {
+  display: none;
+}
+
+.da-undo:focus-visible {
+  outline: 2px solid var(--da-accent-text);
+  outline-offset: 2px;
+}

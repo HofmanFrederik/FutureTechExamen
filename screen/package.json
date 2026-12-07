@@ -1,0 +1,18 @@
+{
+  "name": "@drone-academy/screen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Grote scherm: voegt blocks en world samen en praat met de server (integratie).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@drone-academy/blocks": "*",
+    "@drone-academy/shared": "*",
+    "@drone-academy/world": "*",
+    "qrcode": "^1.5.4"
+  }
+}
