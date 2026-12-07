@@ -123,11 +123,13 @@ export const STAR_OPTIONS = {
 export const MAX_BLOCKS = [2, 30]; // grenzen voor de regel "blocks"
 export const NAME_LENGTH = 30;
 export const INFO_LENGTH = 160;
+export const HINT_LENGTH = 120;
 
-/** Naam, uitleg en sterregels van een nieuw level. */
+/** Naam, uitleg, tip en sterregels van een nieuw level. */
 export const newInfo = () => ({
   name: '',
   info: '',
+  hint: '',
   stars: [
     { rule: 'hoops', max: 8 },
     { rule: 'coins', max: 8 },
@@ -141,6 +143,7 @@ export function parseInfo(text) {
     const raw = JSON.parse(text) ?? {};
     if (typeof raw.name === 'string') info.name = raw.name.slice(0, NAME_LENGTH);
     if (typeof raw.info === 'string') info.info = raw.info.slice(0, INFO_LENGTH);
+    if (typeof raw.hint === 'string') info.hint = raw.hint.slice(0, HINT_LENGTH);
     info.stars = info.stars.map((fallback, i) => {
       const star = raw.stars?.[i];
       if (!STAR_RULES.includes(star?.rule)) return fallback;
@@ -157,9 +160,11 @@ export function parseInfo(text) {
 export function toContract(items, info = newInfo()) {
   const name = info.name.trim();
   const text = info.info.trim();
+  const hint = info.hint?.trim();
   return {
     ...(name && { name }),
     ...(text && { info: text }),
+    ...(hint && { hint }),
     stars: info.stars.map(({ rule, max }) => (rule === 'blocks' ? { rule, max } : { rule })),
     zone: [...ZONE],
     items: items.map((item) => {

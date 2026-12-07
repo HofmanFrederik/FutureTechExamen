@@ -194,7 +194,7 @@ button {
   border-top: 1px solid var(--da-border);
 }
 
-#info summary {
+#info > details > summary {
   padding: 12px 0 0;
   color: var(--da-muted);
   font-size: 14px;
@@ -202,11 +202,11 @@ button {
   cursor: pointer;
 }
 
-#info summary:hover {
+#info > details > summary:hover {
   color: var(--da-accent-text);
 }
 
-#info details[open] summary {
+#info > details[open] > summary {
   margin-bottom: 10px;
 }
 
