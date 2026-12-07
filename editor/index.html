@@ -89,6 +89,7 @@
         <div class="map-card">
           <div class="card-head">
             <h2>Vliegzone</h2>
+            <button id="route" aria-pressed="false">Teken route</button>
             <div class="view-switch" role="group" aria-label="Weergave">
               <button data-view="3d">3D</button>
               <button data-view="top">Boven</button>
@@ -195,7 +196,7 @@
         </label>
         <fieldset class="info-stars">
           <legend>Zo haal je de sterren</legend>
-          <p class="star-row"><b>★1</b> Door de finish vliegen</p>
+          <p class="star-row"><b>★1</b> Op de finish landen</p>
           <div class="star-row" data-star="0"><b>★2</b></div>
           <div class="star-row" data-star="1"><b>★3</b></div>
         </fieldset>
@@ -209,12 +210,19 @@
       <h2>Zo bouw je een level</h2>
       <ol>
         <li><b>Zet onderdelen neer.</b> Sleep ze van de balk op de kaart.</li>
+        <li>
+          <b>Of teken een route.</b> Druk op <b>Teken route</b> en trek een lijn: je krijgt hoepels
+          en een finish langs die lijn.
+        </li>
         <li><b>Pas ze aan.</b> Tik op een onderdeel om hoogte of grootte te kiezen.</li>
         <li>
           <b>Bekijk het in 3D.</b> Draai met één vinger, zoom met twee. Sleep het blauwe pijltje
           boven een onderdeel om het hoger of lager te zetten.
         </li>
-        <li><b>Verstuur.</b> Zet er een finish in en druk op de blauwe knop.</li>
+        <li>
+          <b>Verstuur.</b> Zet er een finish in (daar moet de drone landen) en druk op de blauwe
+          knop.
+        </li>
       </ol>
       <p>
         Met <b>Boven</b> zie je de vliegzone van boven, handig om precies te plaatsen. De drone

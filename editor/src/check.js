@@ -9,7 +9,7 @@ const LAVA_TOP = 30; // tot deze hoogte raak je lava
 const WALL_LIFT = 5; // world/ zet muren 5 cm boven de grond
 const MIN_Z = 20; // laagste vlieghoogte
 const TAKEOFF_Z = 50;
-const APPROACH = 20; // vrije ruimte voor en achter een hoepel of finish
+const APPROACH = 20; // vrije ruimte voor en achter een hoepel
 
 function hits(item, x, y, z) {
   const [hx, hy] = halfSize(item);
@@ -72,14 +72,15 @@ function reachableFrom(obstacles, start) {
 /** Punten die de drone moet kunnen bereiken om dit element te halen. */
 function targets(item) {
   if (item.type === 'coin') return [[item.x, item.y, item.z]];
-  if (item.type === 'hoop' || item.type === 'finish') {
+  // Op de finish moet je kunnen landen: laag boven het midden mag niets in de weg zitten.
+  if (item.type === 'finish') return [[item.x, item.y, MIN_Z]];
+  if (item.type === 'hoop') {
     // Voor, in en achter de opening, in de vliegrichting.
     const rad = (item.rot * Math.PI) / 180;
-    const z = item.type === 'hoop' ? item.z : Math.max(MIN_Z, item.lift + item.z); // midden van de ring
     return [-1, 0, 1].map((s) => [
       item.x - s * Math.sin(rad) * APPROACH,
       item.y + s * Math.cos(rad) * APPROACH,
-      z,
+      item.z,
     ]);
   }
   return [];

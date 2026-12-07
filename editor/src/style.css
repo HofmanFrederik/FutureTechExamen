@@ -333,6 +333,33 @@ main {
   box-shadow: var(--da-shadow);
 }
 
+/* ---------- Route tekenen ---------- */
+
+#route {
+  margin-left: auto;
+  margin-right: 8px;
+  padding: 4px 12px;
+}
+
+#route[aria-pressed='true'] {
+  border-color: var(--da-accent-text);
+  color: var(--da-accent-text);
+}
+
+#map.drawing {
+  cursor: crosshair;
+}
+
+.route {
+  fill: none;
+  stroke: var(--da-accent-text);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 10 8;
+  pointer-events: none;
+}
+
 #empty {
   position: absolute;
   top: 50%;
@@ -413,6 +440,7 @@ main {
 
 .item.finish .shape {
   fill: url('#checker');
+  fill-opacity: 0.6;
   stroke: var(--da-text);
 }
 
@@ -798,8 +826,7 @@ main {
 }
 
 #side-view .finish {
-  fill: none;
-  stroke: var(--da-text);
+  fill: var(--da-text);
 }
 
 /* ---------- Onderaan ---------- */

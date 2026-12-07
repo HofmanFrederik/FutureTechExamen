@@ -2,7 +2,7 @@
 // Missies rekenen vanaf de drone (start = 0,0). world/ en de server rekenen in de vliegzone,
 // met de start op (20,20) als er geen laadstation is.
 const START = { x: 20, y: 20 };
-const FINISH_CM = 30; // straal van de finishring en hoe dicht je erbij moet landen
+const FINISH_CM = 30; // straal van de finishcirkel: zo dicht bij het midden moet je landen
 
 /** Het level van een missie in zonecoördinaten. */
 export function missionLevel({ level }) {
@@ -12,7 +12,7 @@ export function missionLevel({ level }) {
       ...item,
       x: item.x + START.x,
       y: item.y + START.y,
-      // Voor world/ is z van de finish de straal van de ring: 0 zou onzichtbaar zijn.
+      // Voor world/ is z van de finish de straal van de cirkel: 0 zou onzichtbaar zijn.
       ...(item.type === 'finish' && { z: FINISH_CM }),
     })),
   };
@@ -29,7 +29,7 @@ export function missionPassed({ check }, level, outcome) {
   return (
     isSafe(outcome.result) &&
     outcome.path.some((point) => point.z > 0) && // niet opstijgen is niet gevlogen
-    // In een missie moet je op de finish landen, niet door de ring vliegen.
+    // Waar de vlucht eindigt, moet binnen de finishcirkel liggen.
     (!check.finish || Math.hypot(end.x - finish.x, end.y - finish.y) <= FINISH_CM) &&
     (check.hoops !== 'all' || outcome.hoops === count('hoop')) &&
     (check.coins !== 'all' || outcome.coins === count('coin'))

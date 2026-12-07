@@ -31,7 +31,7 @@ export function drawSideView(root, item) {
   } else if (item.type === 'lava') {
     shape('rect', { x: 10, y: GROUND - 6, width: 60, height: 6 });
   } else {
-    // Ring: even hoog als breed; hier smaller getekend, zoals de hoepel.
-    shape('ellipse', { cx: 40, cy: y(item.lift + item.z), rx: 13, ry: item.z });
+    // Finish: plat op de grond, even breed als de straal hier getekend.
+    shape('rect', { x: 40 - item.z / 2, y: GROUND - 4, width: item.z, height: 4 });
   }
 }

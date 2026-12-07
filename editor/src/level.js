@@ -45,10 +45,10 @@ export const TYPES = {
   },
   finish: {
     name: 'Finish',
-    rule: 'Vlieg door de ring om te winnen.',
-    // z = straal van de ring; lift = hoogte van de onderkant van de ring boven de grond.
-    defaults: { z: 40, rot: 0, lift: 0 },
-    fields: { z: ['Grootte', 20, 70, 5], lift: ['Hoogte', 0, 110, 10] },
+    rule: 'Land erop om te winnen.',
+    // Cirkel plat op de grond; z = straal.
+    defaults: { z: 40 },
+    fields: { z: ['Grootte', 20, 70, 5] },
   },
 };
 
@@ -56,7 +56,7 @@ export const TYPES = {
 export function halfSize(item) {
   if (item.type === 'lava') return [item.w / 2, item.h / 2];
   if (item.type === 'wall') return [item.w / 2, 0];
-  if (item.type === 'finish') return [item.z, 0];
+  if (item.type === 'finish') return [item.z, item.z];
   if (item.type === 'charger') return [20, 20]; // plaats voor de drone, niet tegen de rand
   return [0, 0];
 }
@@ -67,12 +67,8 @@ const snap = (value) => Math.round(value / SNAP) * SNAP;
 /** Schuift een element op het raster en volledig binnen de vliegzone. */
 export function fitInZone(item) {
   let [hx, hy] = halfSize(item);
-  if (item.type === 'finish') {
-    // De bovenkant van de ring blijft onder de maximale vlieghoogte.
-    item.lift = clamp(item.lift, 0, LIMITS.maxHeightCm - 2 * item.z);
-  }
-  if (item.type === 'finish' || item.type === 'wall') {
-    // Een gedraaide ring of muur neemt schuin plaats in.
+  if (item.type === 'wall') {
+    // Een gedraaide muur neemt schuin plaats in.
     const rad = (item.rot * Math.PI) / 180;
     [hx, hy] = [Math.abs(Math.cos(rad)) * hx, Math.abs(Math.sin(rad)) * hx];
   }
@@ -113,7 +109,7 @@ export function parseItems(text) {
   return withStart(items);
 }
 
-/** Keuzes voor ster 2 en 3 (ster 1 = door de finish). Sleutels = STAR_RULES uit het contract. */
+/** Keuzes voor ster 2 en 3 (ster 1 = op de finish landen). Sleutels = STAR_RULES uit het contract. */
 export const STAR_OPTIONS = {
   hoops: 'Door alle hoepels',
   coins: 'Alle munten',
@@ -170,7 +166,7 @@ export function toContract(items, info = newInfo()) {
     items: items.map((item) => {
       const { type, x, y, z, w, h, rot } = item;
       // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde, rot = richting van de muur;
-      // hoepel en finish: rot = vliegrichting.
+      // hoepel: rot = vliegrichting; finish: z = straal van de cirkel op de grond.
       if (type === 'lava') return { type, x: x - w / 2, y: y - h / 2, w, h };
       if (type === 'wall') {
         const rad = (rot * Math.PI) / 180;
@@ -178,7 +174,6 @@ export function toContract(items, info = newInfo()) {
         return { type, ...end, w, h, rot };
       }
       if (type === 'hoop') return { type, x, y, z, rot: (rot + 90) % 360 };
-      if (type === 'finish') return { type, x, y, z, rot: (rot + 90) % 360, lift: item.lift };
       if (type === 'charger') return { type, x, y };
       return { type, x, y, z };
     }),
