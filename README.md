@@ -11,10 +11,10 @@ Hackathon MCT Future Technologies 2026, challenge "Smart drones":
 Programmeren blijft abstract voor kinderen, en een drone besturen is te moeilijk voor wie geen pilot is.
 
 ## Oplossing
-Een webapp waarin een **leerkracht** een level tekent op zijn gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de echte Crazyflie.
+Een webapp waarin **iemand** (leerkracht, ouder, medeleerling, ...) een level tekent op de gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de echte Crazyflie.
 
 ## Hoe het werkt
-1. ✏️ **Level bouwen**: de leerkracht scant een QR-code en sleept op zijn gsm hoepels, munten, lava, muren en een finish in de vliegzone.
+1. ✏️ **Level bouwen**: de levelbouwer scant een QR-code en sleept op de gsm hoepels, munten, lava, muren en een finish in de vliegzone.
 2. ✨ **De wereld bouwt zichzelf**: 1000 virtuele drones vliegen naar hun plek en vormen het level, zoals een drone-lichtshow.
 3. 🧩 **Programmeren**: de leerling bouwt een route met blokjes. Missies leren stap voor stap volgorde, lussen en variabelen.
 4. 🎲 **1000x test**: 1000 kopieën vliegen de route met realistische drift. Resultaat: bv. "87% haalt de finish".
@@ -33,7 +33,7 @@ Een webapp waarin een **leerkracht** een level tekent op zijn gsm, en een **leer
 ## Veiligheid 🛑
 - **Noodstop**: STOP-knop op het scherm en de **spatiebalk** laten de drone meteen landen.
 - **Verbindingsverlies**: de drone landt automatisch.
-- **Vliegzone**: elk commando wordt gecontroleerd, nooit hoger dan **1,5 m** en nooit buiten de zone.
+- **Vliegzone**: elk commando wordt gecontroleerd, nooit boven de ingestelde maximumhoogte en nooit buiten de zone.
 - **Haalbaarheidscheck**: een level wordt eerst virtueel getest voor het gespeeld kan worden.
 - **Batterij eruit** tijdens werken aan de drone.
 
@@ -91,7 +91,7 @@ Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
 | **Jarne** | 🚁 Drone | Python-server, `cflib`, noodstop, auto-land, live positie, nep-drone voor testen | De drone vliegt een vierkant via de server en landt bij STOP |
 | **Frederik** | 🧩 Blokjes | Blockly-blokken, omzetten naar JSON, missies, sterren | Blokjes geven een correcte commandolijst |
 | **Elian** | ✨ 3D-wereld | Three.js-scène, zwerm-animatie, `simulate()`, 1000x test, spook-drone | Een level verschijnt als zwerm en een route vliegt erdoor |
-| **Tibo** | ✏️ Editor + pitch | Gsm-editor (QR, raster, slepen), haalbaarheidscheck, integratie, README, pitch | De leerkracht tekent een level en het verschijnt op het scherm |
+| **Tibo** | ✏️ Editor + pitch | Gsm-editor (QR, raster, slepen), haalbaarheidscheck, integratie, README, pitch | Iemand tekent een level en het verschijnt op het scherm |
 
 ## Planning ⏱️
 | Tijd | Wat |
