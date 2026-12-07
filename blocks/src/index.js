@@ -20,6 +20,8 @@ export { createMissionMap, createMissionBrief } from './mission-map.js';
 export { MAX_COMMANDS, toCommands, countBlocks, countLoops, onCommandsChange } from './program.js';
 export { scoreMission, finishAttempt, resetAttempts } from './stars.js';
 export { createResultCard } from './result-card.js';
+export { toPython, toPythonLines } from './python.js';
+export { createCodePanel } from './code-panel.js';
 
 Blockly.setLocale(nl);
 defineDroneBlocks();

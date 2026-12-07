@@ -3,6 +3,7 @@ import {
   applyMission,
   countBlocks,
   countLoops,
+  createCodePanel,
   createMissionBrief,
   createMissionMap,
   createResultCard,
@@ -19,6 +20,7 @@ const output = document.getElementById('output');
 const count = document.getElementById('count');
 const levelOutput = document.getElementById('level');
 const brief = createMissionBrief(document.getElementById('brief'));
+createCodePanel(document.getElementById('code'), workspace);
 
 let current = null;
 

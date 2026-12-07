@@ -1,0 +1,52 @@
+/* Live Python-paneel. */
+
+.da-code {
+  margin: 0;
+  padding: 10px 0;
+  overflow-x: auto;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius);
+  background: var(--da-bg);
+  color: var(--da-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.da-code code {
+  display: block;
+  min-width: max-content;
+  font: inherit;
+}
+
+/* Elke regel heeft links het kleurtje van het blok waar ze vandaan komt. */
+.da-code__line {
+  display: block;
+  position: relative;
+  padding: 0 12px 0 18px;
+  white-space: pre;
+}
+
+.da-code__line::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--da-line-colour, transparent);
+}
+
+.da-code__comment {
+  color: var(--da-muted);
+}
+
+.da-code__keyword {
+  color: var(--da-accent-text);
+  font-weight: 600;
+}
+
+.da-code__number {
+  color: #b4530a;
+}
