@@ -91,6 +91,22 @@ function addStartBlock(workspace) {
 }
 
 /**
+ * Precies één Start-blok, dat je niet kan weggooien. Oudere bewaarde programma's konden er meer
+ * hebben: we houden dat met de meeste blokjes eronder.
+ */
+function keepOneStart(workspace) {
+  const [start, ...extra] = workspace
+    .getBlocksByType('drone_start')
+    .sort((a, b) => b.getDescendants(false).length - a.getDescendants(false).length);
+  extra.forEach((block) => {
+    block.getNextBlock()?.unplug(); // blokjes eronder blijven los staan
+    block.dispose();
+  });
+  if (start) start.setDeletable(false);
+  else addStartBlock(workspace);
+}
+
+/**
  * Bereidt de werkruimte voor op een missie: palet met alleen de toegelaten blokken en het
  * programma dat de leerling daar eerder bouwde (anders alleen een Start-blok).
  * Zonder missie: vrij spel met alle blokken.
@@ -114,9 +130,7 @@ export function applyMission(workspace, mission) {
   } catch {
     workspace.clear(); // Onleesbaar bewaard programma: begin opnieuw.
   } finally {
-    const starts = workspace.getBlocksByType('drone_start');
-    starts.forEach((start) => start.setDeletable(false));
-    if (!starts.length) addStartBlock(workspace);
+    keepOneStart(workspace);
     Blockly.Events.setRecordUndo(true);
   }
   workspace.clearUndo();
