@@ -8,7 +8,7 @@ import os
 DRONE = os.getenv("DRONE", "fake")  # "fake" = nep-drone, "real" = Crazyflie via cflib
 RADIO_URI = os.getenv("RADIO_URI", "radio://0/80/2M/E7E7E7E7E7")
 
-SPEED_CM_S = 30  # vliegsnelheid (ook gebruiken in de simulatie!)
+SPEED_CM_S = 20  # vliegsnelheid (ook gebruiken in de simulatie!)
 TURN_DEG_S = 90  # draaisnelheid
 TAKEOFF_CM = 50  # hoogte na "takeoff"
 POSITION_HZ = 10  # zo vaak per seconde sturen we de positie
