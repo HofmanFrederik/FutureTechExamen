@@ -26,6 +26,8 @@ export const SIM = {
   stepCm: 2, // collision sampling distance along a path
   lavaHitZCm: 20, // below this height over lava = burnt
   wallThicknessCm: 5,
+  ringHitCm: 10, // this close to the drones of a hoop's rim = crash (the opening is 30 - 10 = 20 cm wide around the centre)
+  spurtHitCm: 12, // this close to a spurting lava drone = hit (see lavaSpurts.js)
   coinRadiusCm: 30, // a coin drone leaves as soon as the player is this close, never touching it (= MIN_CLEARANCE_CM on the server)
   emergencyLandFactor: 3, // STOP lands this many times faster than normal flight
   ledColors: { blue: 0x4aa3ff, green: 0x39ff6a, red: 0xff3b30 },
@@ -38,6 +40,8 @@ export const TEST = {
   pathColors: {
     finish: 0x39ff6a,
     lava: 0xff3b30,
+    spurt: 0xff6a00,
+    hoop: 0x00c7be, // not green: green paths are the ones that finish
     wall: 0xff9f0a,
     'too-high': 0xbf5af2,
     'out-of-zone': 0xbf5af2,
@@ -104,6 +108,15 @@ export const SWARM = {
     count: 3,
     liftCm: [6, 11], // min/max rise; lavaZCm + max stays under SIM.lavaHitZCm so what you see matches when you burn
     durationS: [1.2, 2],
+    // Now and then one lava drone shoots high up. It can hit you, so simulate() checks it (lavaSpurts.js).
+    spurt: {
+      enabled: true, // false = no spurts, lava only hurts below SIM.lavaHitZCm
+      firstS: 2, // first spurt this many seconds after the start of a flight
+      everyS: 3, // then one spurt per lava item every this many seconds
+      offsetS: 1.1, // the next lava item spurts this much later, so they don't all go at once
+      durationS: 1.6, // up and down again
+      heightCm: [50, 90], // how high above the lava
+    },
   },
   wallColor: 0x4aa3ff,
   finishColor: 0xffffff,

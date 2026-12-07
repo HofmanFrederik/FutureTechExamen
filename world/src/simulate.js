@@ -1,5 +1,6 @@
 import { LIMITS, validateCommands } from '@drone-academy/shared';
 import { DRONE, SIM, SWARM, flightMinutes } from './config/drone.js';
+import { hitBySpurt } from './lavaSpurts.js';
 
 const rad = (deg) => (deg * Math.PI) / 180;
 const DEFAULT_START = { x: 20, y: 20 };
@@ -32,7 +33,8 @@ function ringCoords(ring, p) {
  * The battery drains at a constant rate while flying (hover current of `decks`, see flightMinutes). At
  * DRONE.autoLandBattery % the drone lands by itself and the result is 'low-battery'.
  * @returns {{path: {x,y,z,yaw,t,led,battery}[], result: string, coins: number, hoops: number, battery: number}}
- *   result: 'finish' | 'no-finish' | 'lava' | 'wall' | 'too-high' | 'out-of-zone' | 'low-battery'
+ *   result: 'finish' | 'no-finish' | 'lava' | 'spurt' | 'hoop' | 'wall' | 'too-high' | 'out-of-zone'
+ *     | 'low-battery'   ('spurt' = hit by a lava spurt, 'hoop' = crashed into the rim of a hoop)
  */
 // shortcut: constant current (no extra draw for climbing or fast moves), model it per move when the real
 // drone's battery log shows a clear difference.
@@ -74,6 +76,7 @@ export function simulate(
 
   // Checks the new position `next`; returns a hazard name or null. Updates coins and hoops.
   function check(prev, next) {
+    let hitRim = false;
     if (next.z > DRONE.maxHeightCm) return 'too-high';
     if (next.x < 0 || next.x > zoneW || next.y < 0 || next.y > zoneD) return 'out-of-zone';
     items.forEach((it, idx) => {
@@ -88,9 +91,25 @@ export function simulate(
         const a = ringCoords(ring, prev);
         const b = ringCoords(ring, next);
         const crossed = (a.d < 0 && b.d >= 0) || (a.d >= 0 && b.d < 0);
+<<<<<<< feat/world-hoepelrand-lava
+        // A hoop's rim is a circle of drones: coming this close to it is a crash. (Not the finish: in a
+        // mission you land in the middle of it, right next to its lowest drone.)
+        if (it.type === 'hoop' && Math.hypot(b.d, Math.hypot(b.u, b.v) - ring.r) <= SIM.ringHitCm) {
+          hitRim = true;
+        } else if (crossed && Math.hypot(b.u, b.v) <= ring.r) {
+          if (it.type === 'hoop') hoopsHit.add(idx);
+          else finished = true;
+        }
+=======
         if (crossed && Math.hypot(b.u, b.v) <= ring.r) hoopsHit.add(idx);
+>>>>>>> dev
       }
     });
+    if (hitRim) return 'hoop';
+    if (hitBySpurt(items, next, t)) {
+      led = 'red';
+      return 'spurt';
+    }
     if (next.z < SIM.lavaHitZCm && overLava(next)) {
       led = 'red';
       return 'lava';
@@ -127,6 +146,7 @@ export function simulate(
         y: from.y + (to.y - from.y) * f,
         z: Math.max(0, from.z + (to.z - from.z) * f),
       };
+      t += dist / steps / DRONE.speedCmS; // the time at `next`, for the lava spurts
       const found = checked ? check(prev, next) : null;
       if (found === 'too-high') next.z = DRONE.maxHeightCm;
       if (found === 'out-of-zone') {
@@ -134,7 +154,6 @@ export function simulate(
         next.y = Math.min(Math.max(next.y, 0), zoneD);
       }
       Object.assign(pos, next);
-      t += dist / steps / DRONE.speedCmS;
       if (!found && checked && battery() <= DRONE.autoLandBattery) hazard = 'low-battery';
       if (found) {
         hazard = found;
@@ -167,8 +186,16 @@ export function simulate(
       flying = false;
     } else if (cmd === 'turn') {
       yaw += deg;
-      t += Math.abs(deg) / DRONE.turnDegS;
-      if (battery() <= DRONE.autoLandBattery) hazard = 'low-battery';
+      // Turning on the spot takes time too: a lava spurt can hit you while you turn.
+      const end = t + Math.abs(deg) / DRONE.turnDegS;
+      while (t < end && !hazard) {
+        t = Math.min(end, t + SIM.stepCm / DRONE.speedCmS);
+        if (hitBySpurt(items, pos, t)) {
+          hazard = 'spurt';
+          led = 'red';
+        }
+      }
+      if (!hazard && battery() <= DRONE.autoLandBattery) hazard = 'low-battery';
       record();
     } else {
       const fwd = { forward: cm, back: -cm }[cmd] ?? 0;
@@ -219,9 +246,9 @@ const route = [
   { cmd: 'up', cm: 30 },
   { cmd: 'forward', cm: 80 },
   { cmd: 'turn', deg: 90 },
-  { cmd: 'forward', cm: 130 },
-  { cmd: 'up', cm: 60 },
-  { cmd: 'forward', cm: 70 },
+  { cmd: 'forward', cm: 160 }, // through the middle of the hoop
+  { cmd: 'up', cm: 60 }, // climbing inside the hoop would hit its rim
+  { cmd: 'forward', cm: 40 },
   { cmd: 'turn', deg: -90 },
   { cmd: 'forward', cm: 150 },
   { cmd: 'turn', deg: 90 },
@@ -306,3 +333,33 @@ console.assert(
   grab.coinHits[0].item === 1 && grab.coinHits[0].t > 0 && grab.coinHits[0].t < grab.path.at(-1).t,
   'the pickup knows its coin and happens during the flight',
 );
+
+// hoop rim: flying through the hoop 30 cm under its centre hits the drones of the rim
+console.assert(
+  go([
+    { cmd: 'forward', cm: 80 },
+    { cmd: 'turn', deg: 90 },
+    { cmd: 'forward', cm: 160 },
+  ]).result === 'hoop',
+  'touching the rim of a hoop is a crash',
+);
+
+// lava spurts: hovering just above a lava drone gets you hit sooner or later, high above it you are safe
+const spot = { zone: [300, 300], items: [{ type: 'lava', x: 100, y: 20, w: 0, h: 0 }] };
+const hover = (up) =>
+  simulate(
+    [
+      { cmd: 'takeoff' },
+      { cmd: 'up', cm: up },
+      { cmd: 'forward', cm: 80 },
+      ...Array.from({ length: 4 }, () => ({ cmd: 'turn', deg: 360 })),
+      { cmd: 'forward', cm: 50 },
+      { cmd: 'land' },
+    ],
+    spot,
+  ).result;
+console.assert(
+  !SWARM.lava.spurt.enabled || hover(0) === 'spurt',
+  'a lava spurt hits a drone above it',
+);
+console.assert(hover(70) === 'no-finish', 'a lava spurt does not reach 120 cm');

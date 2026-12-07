@@ -38,6 +38,8 @@ const FLEET_SEND_MS = 2000;
 const DRONES = { fake: 'nep-drone', real: 'echte drone' };
 const PROBLEMS = {
   lava: 'Je raakt de lava.',
+  spurt: 'Een lavaspuiter raakt je.',
+  hoop: 'Je botst tegen de rand van een hoepel.',
   wall: 'Je botst tegen een muur.',
   'too-high': 'Je vliegt te hoog.',
   'out-of-zone': 'Je vliegt buiten de vliegzone.',
