@@ -11,7 +11,7 @@ const ringOf = (it) =>
   it.type === 'hoop'
     ? { x: it.x, y: it.y, z: it.z ?? 0, rot: it.rot ?? 0, r: SWARM.hoop.radiusCm }
     : // finish: full ring, radius = z, bottom `lift` cm above the floor
-      { x: it.x, y: it.y, z: (it.lift ?? 0) + (it.z ?? 0), rot: it.rot ?? 90, r: it.z ?? 0 };
+      { x: it.x, y: it.y, z: (it.lift ?? 0) + (it.z ?? 0), rot: it.rot ?? 0, r: it.z ?? 0 };
 
 // Signed distance of (x, y) to the ring plane, and the in-plane position (u, v) relative to the centre.
 function ringCoords(ring, p) {
@@ -203,7 +203,7 @@ const demo = {
     { type: 'coin', x: 200, y: 50, z: 60 },
     { type: 'lava', x: 150, y: 100, w: 50, h: 50 },
     { type: 'wall', x: 50, y: 200, w: 100, h: 80 },
-    { type: 'finish', x: 250, y: 250, z: 50 },
+    { type: 'finish', x: 250, y: 250, z: 50, rot: 90 },
     { type: 'charger', x: 20, y: 20 },
   ],
 };

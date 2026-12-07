@@ -90,7 +90,7 @@ Iedereen werkt met deze formaten. Wijzigingen eerst afspreken in het team.
 }
 ```
 Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
-Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant van de ring boven de grond (zonder `lift`: 0, de ring staat op de grond). `rot` (hoepel en finish) is de vliegrichting in graden, 0 = +x; zonder `rot` staat de finish op 90.
+Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant van de ring boven de grond (zonder `lift`: 0, de ring staat op de grond). `rot` (hoepel en finish) is de vliegrichting in graden, 0 = +x; zonder `rot` staat de finish op 0: je vliegt er langs +x doorheen, de kant waar de drone bij de start naar kijkt.
 Bij een muur is `x, y` het linkeruiteinde, `w` de lengte en `h` de hoogte; `rot` is de richting waarin de muur loopt, in graden, 0 = +x (zonder `rot`: 0).
 `name`, `info` en `stars` zijn optioneel (levels uit de editor): naam, uitleg en de regels voor ster 2 en 3. Ster 1 = door de finish. Regels: `hoops` (alle hoepels), `coins` (alle munten), `blocks` (maximaal `max` blokjes), `loop` (met een herhaal-blok).
 `charger` is de startplek van de drone (zonder `charger`: 20, 20); de drone kijkt daar naar +x.

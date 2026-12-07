@@ -59,7 +59,7 @@ const demo = {
   items: [
     { type: 'hoop', x: 100, y: 150, z: 80, rot: 90 },
     { type: 'lava', x: 150, y: 100, w: 50, h: 50 },
-    { type: 'finish', x: 250, y: 250, z: 50 },
+    { type: 'finish', x: 250, y: 250, z: 50, rot: 90 },
     { type: 'charger', x: 20, y: 20 },
   ],
 };
