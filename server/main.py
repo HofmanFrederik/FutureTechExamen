@@ -26,7 +26,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 drone = get_drone()
 runner = Runner(drone)
 clients: set[WebSocket] = set()
-level: dict | None = None  # laatste level van de editor, voor de zone-check
+level: dict | None = None  # laatste level van de editor: zone-check + voor nieuwe schermen
 
 
 async def broadcast(message: dict) -> None:
@@ -128,6 +128,8 @@ async def websocket(ws: WebSocket) -> None:
     await ws.accept()
     clients.add(ws)
     try:
+        if level is not None:  # issue #64: nieuw/herladen scherm krijgt meteen het laatste level
+            await ws.send_text(json.dumps({"type": "level", "data": level}))
         while True:
             message = json.loads(await ws.receive_text())
             if message.get("type") == "stop":
