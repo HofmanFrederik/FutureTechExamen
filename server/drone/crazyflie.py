@@ -27,6 +27,7 @@ from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
 from cflib.positioning.motion_commander import MotionCommander
 
 from drone.fake import FakeDrone
+from safety import blocked_direction
 
 FIRST_STEP_M = 0.1  # take_off gaat eerst 10 cm omhoog (blokkeert), de rest via snelheid
 LAND_FINAL_CM = 5  # de laatste cm doet mc.land(), die zet daarna ook de motoren uit
@@ -47,6 +48,10 @@ class CrazyflieDrone(FakeDrone):
         self._measured: dict | None = None  # laatste meting van het Flow deck (cm, graden)
         self._origin: tuple[float, float, float] | None = None  # x, y, yaw bij het opstijgen
         self.battery = None  # komt binnen via pm.vbat
+        self.on_obstacle = None  # main.py zet hier een functie in
+        self._has_ranger = False  # Multi-ranger deck gevonden?
+        self._ranges: dict[str, float | None] = {}  # laatste Multi-ranger meting (cm)
+        self._motion = (0.0, 0.0, 0.0)  # (vooruit, links, omhoog) van de lopende beweging
 
     @property
     def position(self) -> dict[str, float]:
@@ -88,6 +93,9 @@ class CrazyflieDrone(FakeDrone):
         scf.open_link()
         flow_deck = threading.Event()
         cf.param.add_update_callback(
+            group="deck", name="bcMultiranger", cb=lambda _name, value: self._set_ranger(value)
+        )
+        cf.param.add_update_callback(
             group="deck", name="bcFlow2", cb=lambda _name, value: int(value) and flow_deck.set()
         )
         if not flow_deck.wait(timeout=5):
@@ -95,7 +103,37 @@ class CrazyflieDrone(FakeDrone):
             raise RuntimeError("Geen Flow deck gevonden: niet vliegen zonder positie en hoogte")
         self._start_position_log(cf)
         self._start_battery_log(cf)
+        if self._has_ranger:
+            self._start_range_log(cf)
+        else:
+            print("⚠ Geen Multi-ranger deck: de drone ziet geen obstakels, extra voorzichtig vliegen")
         self.scf = scf
+
+    def _set_ranger(self, value) -> None:
+        self._has_ranger = bool(int(value))
+
+    def _start_range_log(self, cf: Crazyflie) -> None:
+        log = LogConfig(name="Afstand", period_in_ms=100)
+        for name in ("front", "back", "left", "right", "up"):
+            log.add_variable(f"range.{name}", "uint16_t")
+        try:
+            cf.log.add_config(log)
+        except (KeyError, AttributeError) as error:
+            print(f"⚠ Multi-ranger niet uit te lezen: {error}")
+            return
+        log.data_received_cb.add_callback(self._on_range)
+        log.start()
+
+    def _on_range(self, _timestamp, data: dict, _log) -> None:
+        """Draait in een cflib-thread, 10x per seconde. mm → cm; 8000 mm of meer = niets gezien."""
+        self._ranges = {
+            name: None if data[f"range.{name}"] >= 8000 else data[f"range.{name}"] / 10
+            for name in ("front", "back", "left", "right", "up")
+        }
+        direction = blocked_direction(self._motion, self._ranges)
+        if direction and self._loop and self.on_obstacle:
+            self._motion = (0.0, 0.0, 0.0)  # maar één keer melden per beweging
+            self._loop.call_soon_threadsafe(self.on_obstacle, direction)
 
     def _start_position_log(self, cf: Crazyflie) -> None:
         log = LogConfig(name="Positie", period_in_ms=round(1000 / config.POSITION_HZ))
@@ -167,10 +205,12 @@ class CrazyflieDrone(FakeDrone):
         if distance == 0:
             return
         v = config.SPEED_CM_S / 100 / distance  # m/s per cm, in de richting van de beweging
+        self._motion = (forward, left, up)
         self.mc.start_linear_motion(forward * v, left * v, up * v)
         try:
             await super().move(forward, left, up)  # wacht de juiste tijd, houdt positie bij
         finally:
+            self._motion = (0.0, 0.0, 0.0)
             self._hold()
             self._sync()
 

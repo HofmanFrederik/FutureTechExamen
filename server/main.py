@@ -87,6 +87,15 @@ def on_connection_lost() -> None:
     asyncio.create_task(runner.stop())
 
 
+def on_obstacle(direction: str) -> None:
+    """Multi-ranger ziet iets te dichtbij in de vliegrichting (echte drone): stoppen en landen."""
+    print(f"🧱 Obstakel te dichtbij ({direction}) → stoppen en landen")
+    asyncio.create_task(runner.stop())
+    asyncio.create_task(
+        broadcast({"type": "error", "data": ["Obstakel te dichtbij: de drone is gestopt en landt."]})
+    )
+
+
 async def watch_battery() -> None:
     """Issue #41: batterij bijwerken en bij ≤ 10 % tijdens de vlucht één keer automatisch landen."""
     landing = False
@@ -104,6 +113,7 @@ async def watch_battery() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     drone.on_connection_lost = on_connection_lost
+    drone.on_obstacle = on_obstacle
     await drone.connect()
     tasks = [asyncio.create_task(send_positions()), asyncio.create_task(watch_battery())]
     yield

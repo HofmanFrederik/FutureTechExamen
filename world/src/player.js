@@ -43,6 +43,8 @@ export function createPlayer(scene, swarm) {
     id,
     isPlaying: () => path !== null,
     battery: () => batteryNow, // % of the drone on screen, for the UI
+    path: () => path, // the path being flown now (null = standing still)
+    time: () => time, // seconds of that path flown so far
     // Fly `newPath` ([{x,y,z,yaw,t,led}]); `speedup` > 1 plays faster than real time.
     // shortcut: the player drone appears at the start point, flying in from the rack comes with the fleet swap.
     play(newPath, speedup = 1) {

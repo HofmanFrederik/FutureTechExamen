@@ -11,6 +11,7 @@ import { createPathCloud } from './pathCloud.js';
 import { createRealDrone } from './real.js';
 import { createGhost } from './ghost.js';
 import { createFleet } from './fleet.js';
+import { createCollector } from './collect.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
@@ -62,11 +63,12 @@ export function createWorld(container) {
     player.update(dt);
     ghost.update(dt);
     fleet.update(dt);
+    world.collector.update();
     swarm.update(dt);
     renderer.render(scene, camera);
   });
 
-  return {
+  const world = {
     scene,
     camera,
     renderer,
@@ -76,10 +78,14 @@ export function createWorld(container) {
     real,
     ghost,
     fleet,
+    targets: [],
+    rack: [0, 0],
     lastPath: null,
     start: startOf({ items: [] }),
     level: { items: [] },
   };
+  world.collector = createCollector(world);
+  return world;
 }
 
 export { simulate };
@@ -101,6 +107,9 @@ export function loadLevel(world, level) {
     'level item above the flight ceiling',
   );
   // The fullest drones take the places of the level, the others go (back) to the rack.
+  world.collector.restore(); // coins of the last run are back before the new level is built
+  world.targets = targets;
+  world.rack = [cx, cy];
   world.fleet.assign(targets, cx, cy);
   world.level = level;
   world.lastPath = null; // an earlier attempt belongs to the old level
@@ -115,6 +124,7 @@ export function loadLevel(world, level) {
 export function runCommands(world, commands, speedup = 1) {
   const outcome = simulate(commands, world.level);
   world.player.play(outcome.path, speedup);
+  world.collector.start(outcome.coinHits, outcome.path); // coins the drone picks up fly away
   // second attempt (or later): the previous one flies along as a ghost
   if (world.lastPath) world.ghost.play(world.lastPath, speedup);
   else world.ghost.stop();
