@@ -51,8 +51,8 @@ def check_format(commands) -> list[str]:
 def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[str]:
     """Geeft een lijst met fouten terug. Leeg = veilig om te vliegen.
 
-    `here` = (x, y, yaw) van de drone nu, t.o.v. de startplek. Na een noodstop staat de drone
-    niet meer op de start, dus rekenen we vanaf waar hij echt staat.
+    `here` = (x, y, yaw) van de drone nu, t.o.v. de startplek. Op de grond is dat altijd de
+    start (issue #63, reset_pose). Hangt hij nog in de lucht, dan rekenen we vanaf waar hij is.
     """
     errors = check_format(commands)
     if errors:
