@@ -113,4 +113,6 @@ def flight_seconds(commands: list[dict]) -> float:
         else:
             seconds += cm / config.SPEED_CM_S
             z += {"up": cm, "down": -cm}.get(name, 0)
+    if flying:  # geen land-blokje: de server landt zelf (runner.py)
+        seconds += z / config.SPEED_CM_S
     return seconds

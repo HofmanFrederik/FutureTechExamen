@@ -60,13 +60,29 @@ class Runner:
             # Ook als taak, zodat "busy" True blijft en er geen nieuwe run tussenkomt.
             self.task = asyncio.create_task(self.drone.emergency_land())
 
+    async def shutdown(self) -> None:
+        """Server stopt: lopend programma onderbreken en wachten tot de drone geland is."""
+        await self.stop()
+        if self.task is not None:
+            with suppress(asyncio.CancelledError):
+                await self.task
+
     async def _run(self, commands: list[dict]) -> None:
         print(f"▶ Start programma ({len(commands)} commando's)")
         try:
             for command in commands:
                 print(f"  → {command}")
                 await execute(self.drone, command)
+            if self.drone.flying:  # zoals simulate(): een programma eindigt altijd op de grond
+                print("🛬 Geen land-blokje op het einde: automatisch landen")
+                await self.drone.land()
         except asyncio.CancelledError:
             print("⛔ Programma onderbroken")
             raise
+        except Exception as error:  # bv. fout in cflib: niet blijven hangen in de lucht
+            print(f"❌ Fout tijdens het programma: {error!r}")
+            if self.drone.flying:
+                print("🛬 Noodlanding")
+                await self.drone.emergency_land()
+            return
         print("✅ Programma klaar")

@@ -104,6 +104,8 @@ async def lifespan(_app: FastAPI):
     await drone.connect()
     tasks = [asyncio.create_task(send_positions()), asyncio.create_task(watch_battery())]
     yield
+    # Server stopt (Ctrl+C): eerst landen, anders valt de radio weg en stopt de firmware de motoren.
+    await runner.shutdown()
     for task in tasks:
         task.cancel()
 
