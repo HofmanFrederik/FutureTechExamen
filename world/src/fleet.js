@@ -17,7 +17,6 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
   for (let i = 0; i < free; i++) battery[i] = FLEET.startMinPct + rng() * (100 - FLEET.startMinPct);
   const role = new Uint8Array(DRONE.fleetSize);
   const slotOf = new Int32Array(DRONE.fleetSize).fill(-1);
-  const warned = new Uint8Array(DRONE.fleetSize);
   let droneAt = []; // slot -> drone id
   let targets = [];
   let rack = [0, 0];
@@ -38,7 +37,6 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
   function place(drone, slot, delayS) {
     role[drone] = ACTIVE;
     slotOf[drone] = slot;
-    warned[drone] = 0;
     droneAt[slot] = drone;
     swarm.setColor(drone, targets[slot].color);
     swarm.flyTo(drone, targets[slot], delayS);
@@ -47,7 +45,7 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
   function sendHome(drone, delayS) {
     role[drone] = RETURNING;
     slotOf[drone] = -1;
-    swarm.setState(drone, 'returning');
+    swarm.setState(drone, 'charging'); // shown orange while it flies, grey once it hangs in the rack
     swarm.flyTo(drone, swarm.rackSlot(drone, ...rack), delayS);
   }
 
@@ -97,10 +95,6 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
           role[i] = RACK;
           swarm.setState(i, 'charging');
         } else if (role[i] === ACTIVE) {
-          if (battery[i] <= FLEET.warnBattery && !warned[i]) {
-            warned[i] = 1;
-            swarm.setState(i, 'returning'); // amber: almost empty
-          }
           if (battery[i] <= DRONE.reserveBattery) {
             const fresh = fullest();
             if (fresh >= 0) {

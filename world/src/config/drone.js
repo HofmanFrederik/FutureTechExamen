@@ -76,13 +76,13 @@ export const SWARM = {
   lavaZCm: 5,
   wallColor: 0x4aa3ff,
   finishColor: 0xffffff,
+  movingColor: 0xff9f0a, // every drone that is flying (building, swapping, going home): watch out
   stateColors: { ready: 0x4aa3ff, flying: 0x7dff7d, returning: 0xffc247, charging: 0x888888 },
 };
 
 // Battery life of the drones that build the level.
 export const FLEET = {
-  timeScale: 10, // 1 = real time; 10 = 7 min of flying lasts 42 s (30 looked too busy: ~8 swaps per second)
-  warnBattery: 30, // % : a drone in the level turns amber
+  timeScale: 1, // 1 = real time (7 min of flying, 40 min of charging); higher only to test swaps quickly
   startMinPct: 50, // drones in the rack start with a random battery between this and 100 %
   seed: 7,
 };
