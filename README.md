@@ -29,6 +29,11 @@ In de demo vliegt er dus geen echte drone: op het scherm zie je de nep-drone doo
 5. 🚁 **Vlucht**: na een veilige testvlucht mag het programma naar de drone. Op het scherm zie je zijn positie in de virtuele wereld. In de demo is dat de nep-drone; met `DRONE=real` stuurt de server een Crazyflie aan.
 6. ⭐ **Score**: sterren, munten en een spook-drone van je vorige poging.
 
+### Zo ziet het eruit
+| Het grote scherm: blokjes, 3D-wereld en missies | De editor op de gsm |
+|---|---|
+| <img src="docs/screenshots/grote-scherm.png" alt="Het grote scherm met missie 7: links de blokjes, rechts de 3D-wereld uit drones en de STOP-knop" width="620"> | <img src="docs/screenshots/editor.png" alt="De gsm-editor met een level met muur, munt en finish in bovenaanzicht" width="200"> |
+
 ### Elementen in de wereld
 | Element | Gemaakt van | Regel |
 |---|---|---|
@@ -41,8 +46,11 @@ In de demo vliegt er dus geen echte drone: op het scherm zie je de nep-drone doo
 ## Veiligheid 🛑
 - **Noodstop**: STOP-knop op het scherm en de **spatiebalk** laten de drone meteen landen.
 - **Verbindingsverlies**: de drone landt automatisch.
-- **Vliegzone**: elk commando wordt gecontroleerd, nooit boven de ingestelde maximumhoogte en nooit buiten de zone.
+- **Vliegzone**: elk commando wordt gecontroleerd, nooit boven de maximumhoogte van 150 cm en nooit buiten de zone.
 - **Haalbaarheidscheck**: een level wordt eerst virtueel getest voor het gespeeld kan worden.
+- **Batterij**: de drone vertrekt alleen met genoeg batterij (programma + 20 % reserve) en landt automatisch bij 10 %.
+- **Obstakels**: een echte drone met Multi-ranger deck stopt en landt als er binnen 30 cm iets in zijn vliegrichting is.
+- **Eerst testen**: "Vlieg met de drone" werkt pas na een veilige testvlucht van precies dat programma.
 - **Batterij eruit** tijdens werken aan de drone.
 
 ---
@@ -137,24 +145,51 @@ Bij een muur is `x, y` het linkeruiteinde, `w` de lengte en `h` de hoogte; `rot`
 ---
 
 ## Installatie
-> Wordt aangevuld tijdens de hackathon.
+**Nodig**: [Python](https://www.python.org/) 3.10+, [Node.js](https://nodejs.org/) 22.22.1+ (of 24) en Git. Een drone heb je niet nodig.
 
-**Eén keer** (vanuit de root van de repo):
 ```bash
-# Frontend: installeert alle workspaces + husky-hooks
-npm install
+git clone https://github.com/HofmanFrederik/FutureTechExamen.git
+cd FutureTechExamen
+npm start
+```
+`npm start` (Windows, macOS, Linux) installeert de eerste keer wat ontbreekt en start de server met de nep-drone, het grote scherm en de editor. Stoppen met Ctrl+C.
 
-# Server: Python-venv in server/.venv
+| Wat | Adres |
+|---|---|
+| Grote scherm | http://localhost:5173 |
+| Gsm-editor | http://localhost:5174 (op de gsm: `http://<ip-van-je-laptop>:5174`, of scan de QR-code) |
+| Dashboard van de server (status, batterij, testvluchten, noodstop) | http://localhost:8000 |
+
+### Zelf een demo geven
+1. Start met `npm start` en open het grote scherm. Linksboven staat **Verbonden · nep-drone**.
+2. Kies een missie bovenaan. Een volgende missie gaat pas open als de vorige gelukt is.
+3. Sleep of tik blokjes onder het **Start**-blok.
+4. Druk **▶ Test**: je ziet de testvlucht in de 3D-wereld en krijgt sterren. Bij een crash wordt het blokje rood.
+5. Druk **1000x test** om te zien hoe vaak het lukt met drift.
+6. Druk **Vlieg met de drone**. Stoppen kan altijd met **STOP** of de **spatiebalk**.
+7. Eigen level: scan de QR-code, bouw een level met minstens een finish en druk **Naar het grote scherm**. Het verschijnt daar als **Uitdaging**. Met **Naam & sterren** kies je een naam, uitleg, tip en de regels voor ster 2 en 3.
+
+### Werkt het niet?
+- **Gsm kan de editor niet openen**: zet gsm en laptop op dezelfde wifi en laat Node toe in de firewall. Houdt het wifinetwerk toestellen van elkaar gescheiden, gebruik dan een hotspot.
+- **"Geen server"**: kijk of de server nog draait (`npm run server`).
+- **Poort al in gebruik**: sluit een eerdere `npm start` af (poorten 8000, 5173 en 5174).
+
+### Apart installeren en ontwikkelen
+```bash
+npm install    # alle workspaces + husky-hooks
+
+# Server, Windows (PowerShell)
+python -m venv server/.venv
+server.venvScriptspip install -r server/requirements.txt -r server/requirements-dev.txt
+
+# Server, macOS en Linux
 python3 -m venv server/.venv
 server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-dev.txt
 ```
 
-**Snel starten** (Windows, macOS, Linux): `npm start` installeert wat ontbreekt en start server, grote scherm en editor. Stoppen met Ctrl+C.
-
-**Starten**
 | Commando | Wat |
 |---|---|
-| `npm run dev:all` | Server + grote scherm (http://localhost:5173) + gsm-editor (:5174) |
+| `npm run dev:all` | Server + grote scherm + gsm-editor |
 | `npm run dev` | Alleen grote scherm + editor (server apart) |
 | `npm run server` | Alleen de Python-server (:8000) |
 | `npm run dev:blocks` | Blokjes los ontwikkelen (:5175) |
@@ -162,11 +197,35 @@ server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-d
 | `npm run lint` / `npm run lint:py` | Lint JavaScript / Python |
 | `npm run format` | Code formatteren met Prettier |
 
-Op de gsm: open `http://<ip-van-je-laptop>:5174` (zelfde wifi). `/ws` en `/api` worden via Vite naar de server doorgestuurd.
+`/ws` en `/api` worden via Vite naar de server doorgestuurd. Een package toevoegen aan je eigen deel: `npm install <package> -w blocks` (vanuit de root).
 
-Een package toevoegen aan je eigen deel: `npm install <package> -w blocks` (vanuit de root).
+### Met een echte drone
+Nodig: Crazyflie 2.1, Crazyradio en een Flow deck voor de positie. Zet de drone op de startplek van het level, met de voorkant zoals op de kaart.
+```powershell
+$env:DRONE = "real"                           # macOS en Linux: export DRONE=real
+$env:RADIO_URI = "radio://0/80/2M/E7E7E7E7E7" # alleen als jouw drone een ander adres heeft
+npm run server
+```
+Het grote scherm en de editor start je apart met `npm run dev`.
 
-**Nodig**: Python 3.10+, Node 20+. Alleen voor een echte vlucht ook: Crazyflie 2.1, Crazyradio en een Flow deck voor positie.
+## Wat werkt en wat niet
+**Werkt**
+- Level bouwen op de gsm (3D en bovenaanzicht, voorbeelden, haalbaarheidscheck) en versturen naar het grote scherm.
+- 9 missies met sterren, een eigen level als Uitdaging en vrij spel.
+- Blokjes voor opstijgen, landen, bewegen, draaien en herhalen, met de Python-code ernaast.
+- Zwerm van 1000 virtuele drones, testvlucht, 1000x test en spook-drone.
+- Vlucht met de nep-drone, live positie, batterij, noodstop en dashboard.
+
+**Beperkingen**
+- De demo gebruikt geen echte drone en de echte drones die het level vormen zijn gesimuleerd.
+- De vliegzone in de editor is vast 3 x 3 m.
+- Het batterijmodel is vereenvoudigd.
+- De voortgang van de missies wordt per browser bewaard. De server onthoudt alleen het laatste level, tot hij herstart.
+- Er is geen login: iedereen op hetzelfde netwerk kan de app en de server bereiken. Gebruik een netwerk dat je vertrouwt.
+
+**Nog niet gebouwd**
+- Variabelen-blok.
+- Een route tekenen waarbij de editor zelf hoepels plaatst.
 
 ## Tech stack
 Blockly · Three.js · FastAPI · WebSockets · cflib (Bitcraze)

@@ -46,18 +46,14 @@ export function levelTargets(level) {
             color: SWARM.wallColor,
           });
     } else if (it.type === 'finish') {
-      // full ring, radius = z, bottom `lift` cm above the floor (default 0);
-      // `rot` like a hoop (default 0 = you fly through it along +x, the way the drone looks at the start)
-      const centre = (it.lift ?? 0) + z;
+      // flat circle on the floor, radius = z: the drone lands inside it (`rot` and `lift` don't matter)
       const drones = Math.floor((2 * Math.PI * z) / SWARM.spacingCm);
-      const px = -Math.sin(rad(it.rot ?? 0));
-      const py = Math.cos(rad(it.rot ?? 0));
       for (let k = 0; k < drones; k++) {
         const a = (k / drones) * 2 * Math.PI;
         out.push({
-          x: it.x + px * Math.cos(a) * z,
-          y: it.y + py * Math.cos(a) * z,
-          z: centre + Math.sin(a) * z,
+          x: it.x + Math.cos(a) * z,
+          y: it.y + Math.sin(a) * z,
+          z: SWARM.lavaZCm,
           color: SWARM.finishColor,
         });
       }
