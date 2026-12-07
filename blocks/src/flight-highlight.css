@@ -1,0 +1,25 @@
+/* Het blokje dat de drone nu uitvoert: dikke gele rand. */
+.da-running > .blocklyPath {
+  stroke: #ffc400 !important;
+  stroke-width: 6px !important;
+  filter: brightness(1.15) drop-shadow(0 0 6px #ffc400);
+}
+
+/* Hier ging het mis: dikke rode rand die blijft knipperen. */
+.da-crash > .blocklyPath {
+  stroke: #d50000 !important;
+  stroke-width: 6px !important;
+  animation: da-crash 1s ease-in-out infinite;
+}
+
+@keyframes da-crash {
+  50% {
+    filter: drop-shadow(0 0 8px #d50000);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-crash > .blocklyPath {
+    animation: none;
+  }
+}

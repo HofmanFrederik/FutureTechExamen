@@ -9,6 +9,7 @@ import {
   createWorkspace,
   finishAttempt,
   finishChallenge,
+  highlightFlight,
   MISSIONS,
   onCommandsChange,
   toCommands,
@@ -53,6 +54,7 @@ let editorLevel = null; // laatste level van de gsm, te spelen als "Uitdaging" e
 const missionLevels = new Set(MISSIONS.map((m) => JSON.stringify(missionLevel(m))));
 let connected = false;
 let test = null; // lopende testvlucht: { program, timer }
+let highlight = null; // gekleurde blokjes van de laatste testvlucht
 let tested = null; // programma dat veilig getest is en dus naar de drone mag
 let flight = null; // timer zolang de drone vliegt
 let airborne = false; // volgens de laatste positie van de server hangt de drone in de lucht
@@ -79,6 +81,7 @@ function render() {
 
 function cancelTest() {
   clearTimeout(test?.timer);
+  highlight?.stop();
   test = null;
 }
 
@@ -117,6 +120,7 @@ function startTest() {
   tested = null;
   clearTest(world); // paden van de 1000x test weg
   const outcome = runCommands(world, commands, TEST_SPEEDUP);
+  highlight = highlightFlight(workspace, outcome, TEST_SPEEDUP); // blokje licht op, crash = rood
   const program = JSON.stringify(commands);
   const duration = (outcome.path.at(-1).t / TEST_SPEEDUP) * 1000;
   test = { program, timer: setTimeout(() => finishTest(outcome, program), duration + 500) };
@@ -127,7 +131,8 @@ function startTest() {
 function finishTest(outcome, program) {
   test = null;
   if (isSafe(outcome.result)) tested = program;
-  const problem = PROBLEMS[outcome.result];
+  const problem =
+    PROBLEMS[outcome.result] && `${PROBLEMS[outcome.result]} Kijk naar het rode blokje.`;
   if (mission) {
     const score = mission.challenge
       ? finishChallenge(mission, outcome)
@@ -135,7 +140,8 @@ function finishTest(outcome, program) {
     map.update(score.progress);
     say(problem ?? '');
     // Het venster blokkeert de STOP-knop: nooit tonen zolang de drone vliegt.
-    if (!flying()) result.show(score, mission, { hasNext: Boolean(nextMission()) });
+    const options = { hasNext: Boolean(nextMission()), reason: problem };
+    if (!flying()) result.show(score, mission, options);
   } else {
     const finish = outcome.result === 'finish' ? 'Finish gehaald!' : 'Finish niet gehaald.';
     say(`${problem ?? finish} Hoepels: ${outcome.hoops} · munten: ${outcome.coins}`);
