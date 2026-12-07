@@ -48,12 +48,15 @@ Grote scherm ┘          ▲
 ```
 
 ### Mappen
+Monorepo met **npm workspaces**. Wie waar werkt: zie [AGENTS.md](AGENTS.md).
 ```
-/server   Python-server, drone-besturing, noodstop     (Jarne)
-/blocks   Blockly-blokken, missies, sterren            (Frederik)
-/world    3D-wereld, zwerm, simulatie, 1000x test      (Elian)
-/editor   Gsm-editor, haalbaarheidscheck               (Tibo)
-/docs     CONTRACT.md, pitch-slides
+/server   Python-server, drone-besturing, noodstop        (Jarne)     :8000
+/blocks   Blockly-blokken, missies, sterren               (Frederik)  :5175
+/world    3D-wereld, zwerm, simulatie, 1000x test         (Elian)     :5176
+/editor   Gsm-editor, haalbaarheidscheck                  (Tibo)      :5174
+/screen   Grote scherm: voegt blocks + world samen        (Tibo)      :5173
+/shared   Contract in code (commando's, limieten)         (team)
+/docs     Pitch-slides
 ```
 
 ### Contract (JSON)
@@ -114,16 +117,30 @@ Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
 ## Installatie
 > Wordt aangevuld tijdens de hackathon.
 
+**Eén keer** (vanuit de root van de repo):
 ```bash
-# Server
-cd server
-pip install -r requirements.txt
-python main.py
-
-# Frontend (blocks, world, editor)
+# Frontend: installeert alle workspaces + husky-hooks
 npm install
-npm run dev
+
+# Server: Python-venv in server/.venv
+python3 -m venv server/.venv
+server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-dev.txt
 ```
+
+**Starten**
+| Commando | Wat |
+|---|---|
+| `npm run dev:all` | Server + grote scherm (http://localhost:5173) + gsm-editor (:5174) |
+| `npm run dev` | Alleen grote scherm + editor (server apart) |
+| `npm run server` | Alleen de Python-server (:8000) |
+| `npm run dev:blocks` | Blokjes los ontwikkelen (:5175) |
+| `npm run dev:world` | 3D-wereld los ontwikkelen (:5176) |
+| `npm run lint` / `npm run lint:py` | Lint JavaScript / Python |
+| `npm run format` | Code formatteren met Prettier |
+
+Op de gsm: open `http://<ip-van-je-laptop>:5174` (zelfde wifi). `/ws` en `/api` worden via Vite naar de server doorgestuurd.
+
+Een package toevoegen aan je eigen deel: `npm install <package> -w blocks` (vanuit de root).
 
 **Nodig**: Crazyflie 2.1, Crazyradio, (Flow deck voor positie), Python 3.10+, Node 20+.
 
