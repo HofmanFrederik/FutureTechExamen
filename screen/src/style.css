@@ -15,11 +15,99 @@ body {
   display: none !important;
 }
 
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* Bovenaan de missiekaart, daaronder blokjes links en wereld rechts. */
+#map {
+  min-width: 0;
+}
+
+#layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+#blockly {
+  min-height: 0;
+  background: var(--da-bg);
+}
+
+#stage {
+  position: relative;
+  overflow: hidden;
+}
+
+#world {
+  position: absolute;
+  inset: 0;
+}
+
+/* Opdracht en Python-code zweven linksboven over de wereld. */
+#info {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 180px);
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--da-bg);
+  color: var(--da-text);
+}
+
+#info > details {
+  padding: 0 16px 12px;
+}
+
+#info summary {
+  cursor: pointer;
+}
+
+/* Testen en vliegen linksonder; rechtsonder blijft vrij voor STOP. */
+#controls {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100% - 232px);
+}
+
+#feedback {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+  text-shadow: 0 1px 4px #000;
+}
+
+#controls button {
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--da-accent);
+  color: var(--da-text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Verbindingsstatus rechtsboven. */
 #status {
-  position: fixed;
-  top: 16px;
-  right: 16px;
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: flex;
   align-items: center;
   gap: 8px;

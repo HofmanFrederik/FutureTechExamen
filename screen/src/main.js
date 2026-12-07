@@ -1,35 +1,203 @@
 // Grote scherm: npm run dev (start ook de editor)
-import { createWorkspace } from '@drone-academy/blocks';
-import { createWorld, loadLevel, setDronePosition, stopDrone } from '@drone-academy/world';
-import { MESSAGE_TYPES } from '@drone-academy/shared';
+import {
+  applyMission,
+  createCodePanel,
+  createMissionBrief,
+  createMissionMap,
+  createResultCard,
+  createWorkspace,
+  finishAttempt,
+  MISSIONS,
+  onCommandsChange,
+  toCommands,
+} from '@drone-academy/blocks';
+import {
+  createWorld,
+  loadLevel,
+  runCommands,
+  setDronePosition,
+  stopDrone,
+} from '@drone-academy/world';
+import { LIMITS, MESSAGE_TYPES } from '@drone-academy/shared';
 import { createConnection } from './connection.js';
+import { isSafe, missionLevel, missionPassed } from './mission.js';
 
-createWorkspace(document.getElementById('blockly'));
-const world = createWorld(document.getElementById('world'));
-
-const status = document.getElementById('status');
-const warning = document.getElementById('warning');
+const TEST_SPEEDUP = 3; // de testvlucht op het scherm gaat sneller dan echt
+const STOP_LANDING_MS = 3000;
 const DRONES = { fake: 'nep-drone', real: 'echte drone' };
+const PROBLEMS = {
+  lava: 'Je raakt de lava.',
+  wall: 'Je botst tegen een muur.',
+  'too-high': 'Je vliegt te hoog.',
+  'out-of-zone': 'Je vliegt buiten de vliegzone.',
+};
+
+const $ = (id) => document.getElementById(id);
+const say = (text) => ($('feedback').textContent = text);
+
+let mission = null;
+let level = { zone: LIMITS.defaultZoneCm, items: [] };
+let editorLevel = null; // laatste level van de gsm, te spelen in "Vrij spel"
+let connected = false;
+let test = null; // lopende testvlucht: { program, timer }
+let tested = null; // programma dat veilig getest is en dus naar de drone mag
+let flight = null; // timer zolang de drone vliegt
+
+// De kaart eerst: zij bepaalt hoeveel hoogte er overblijft voor de blokjes en de wereld.
+const map = createMissionMap($('map'), { onSelect: selectMission });
+const workspace = createWorkspace($('blockly'));
+const world = createWorld($('world'));
+const brief = createMissionBrief($('brief'));
+createCodePanel($('code'), workspace);
+const nextMission = () => (mission ? MISSIONS[MISSIONS.indexOf(mission) + 1] : undefined);
+const result = createResultCard({ onNext: () => map.select(nextMission().id) });
+
+function render() {
+  $('test').disabled = Boolean(flight);
+  $('fly').disabled = !connected || !tested || Boolean(test) || Boolean(flight);
+  $('map').inert = Boolean(flight); // niet van level wisselen tijdens een vlucht
+}
+
+function cancelTest() {
+  clearTimeout(test?.timer);
+  test = null;
+}
+
+function selectMission(selected) {
+  cancelTest();
+  tested = null;
+  mission = selected;
+  applyMission(workspace, mission); // juiste blokken + het bewaarde programma
+  brief.show(mission);
+  const freeLevel = editorLevel ?? { zone: LIMITS.defaultZoneCm, items: [] };
+  level = mission ? missionLevel(mission) : freeLevel;
+  loadLevel(world, level);
+  say(!mission && !editorLevel ? 'Teken een level op de gsm en verstuur het.' : '');
+  render();
+}
+
+/** De commando's van de blokjes, of null (met uitleg) als er niets te vliegen valt. */
+function readCommands() {
+  try {
+    const commands = toCommands(workspace);
+    if (commands.length) return commands;
+    say('Hang eerst blokjes onder het Start-blok.');
+  } catch (error) {
+    say(error.message);
+  }
+  return null;
+}
+
+function startTest() {
+  const commands = readCommands();
+  if (!commands || flight) return;
+  cancelTest();
+  tested = null;
+  const outcome = runCommands(world, commands, TEST_SPEEDUP);
+  const program = JSON.stringify(commands);
+  const duration = (outcome.path.at(-1).t / TEST_SPEEDUP) * 1000;
+  test = { program, timer: setTimeout(() => finishTest(outcome, program), duration + 500) };
+  say('Testvlucht bezig…');
+  render();
+}
+
+function finishTest(outcome, program) {
+  test = null;
+  if (isSafe(outcome.result)) tested = program;
+  const problem = PROBLEMS[outcome.result];
+  if (mission) {
+    const score = finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
+    map.update(score.progress);
+    say(problem ?? '');
+    result.show(score, mission, { hasNext: Boolean(nextMission()) });
+  } else {
+    const finish = outcome.result === 'finish' ? 'Finish gehaald!' : 'Finish niet gehaald.';
+    say(`${problem ?? finish} Hoepels: ${outcome.hoops} · munten: ${outcome.coins}`);
+  }
+  render();
+}
+
+function endFlightAfter(ms) {
+  clearTimeout(flight);
+  flight = setTimeout(() => {
+    flight = null;
+    render();
+  }, ms);
+  render();
+}
+
+function startFlight() {
+  const commands = readCommands();
+  // Alleen exact het programma dat veilig getest is mag naar de drone.
+  if (!commands || flight || JSON.stringify(commands) !== tested) return;
+  // Altijd eindigen met landen, anders blijft de drone na het programma hangen.
+  if (!connection.run(level, [...commands, { cmd: 'land' }])) {
+    say('Geen server: niet verstuurd.');
+    return;
+  }
+  result.hide(); // een open venster zou de STOP-knop blokkeren
+  const outcome = runCommands(world, commands);
+  say('De drone vliegt. STOP of spatiebalk om te landen.');
+  // De server meldt niet wanneer hij klaar is: ruim rekenen.
+  endFlightAfter(outcome.path.at(-1).t * 1500 + 3000);
+}
 
 const connection = createConnection({
   onMessage(type, data) {
-    if (type === MESSAGE_TYPES.level) loadLevel(world, data);
     if (type === MESSAGE_TYPES.position) setDronePosition(world, data);
+    if (type === MESSAGE_TYPES.level) {
+      editorLevel = data;
+      if (flight) say('Nieuw level ontvangen: kies na de vlucht "Vrij spel".');
+      else map.select(null);
+    }
+    // De server weigert onveilige programma's.
+    if (type === 'error') {
+      stopDrone(world);
+      endFlightAfter(0);
+      say(`De drone vliegt niet: ${data.join(' ')}`);
+    }
   },
-  onChange(connected, drone) {
-    status.className = connected ? 'online' : 'offline';
+  onChange(isConnected, drone) {
+    connected = isConnected;
+    $('status').className = connected ? 'online' : 'offline';
     const name = DRONES[drone] ? ` · ${DRONES[drone]}` : '';
-    status.textContent = connected ? `Server verbonden${name}` : 'Geen server · opnieuw verbinden…';
-    if (connected) warning.hidden = true;
+    $('status').textContent = connected
+      ? `Server verbonden${name}`
+      : 'Geen server · opnieuw verbinden…';
+    if (connected) $('warning').hidden = true;
+    else if (flight) {
+      // De server laat de drone zelf landen als dit scherm wegvalt.
+      stopDrone(world);
+      endFlightAfter(STOP_LANDING_MS);
+      say('Verbinding weg tijdens de vlucht: de drone landt.');
+    }
+    render();
   },
 });
 
+onCommandsChange(workspace, (commands) => {
+  const program = JSON.stringify(commands);
+  if (test && test.program !== program) {
+    cancelTest();
+    say('Je veranderde de blokjes: test opnieuw.');
+  }
+  if (tested !== program) tested = null;
+  render();
+});
+
+$('test').addEventListener('click', startTest);
+$('fly').addEventListener('click', startFlight);
+
 // Noodstop: STOP-knop en spatiebalk. Stopt de drone op het scherm en de drone via de server.
 const stop = () => {
+  cancelTest();
   stopDrone(world);
-  warning.hidden = connection.stop();
+  $('warning').hidden = connection.stop();
+  if (flight) endFlightAfter(STOP_LANDING_MS);
+  say('Gestopt.');
+  render();
 };
-document.getElementById('stop').addEventListener('click', stop);
+$('stop').addEventListener('click', stop);
 // "capture": de spatiebalk komt eerst hier, ook als de blokjes de toets zelf gebruiken.
 window.addEventListener(
   'keydown',
@@ -41,3 +209,5 @@ window.addEventListener(
   },
   true,
 );
+
+map.select(MISSIONS[0].id);

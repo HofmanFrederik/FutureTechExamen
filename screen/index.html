@@ -7,11 +7,26 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <div id="layout" style="display: grid; grid-template-columns: 1fr 1fr; height: 100vh">
+    <nav id="map" aria-label="Missies"></nav>
+    <main id="layout">
       <div id="blockly"></div>
-      <div id="world"></div>
-    </div>
-    <p id="status" class="offline" role="status">Geen server · opnieuw verbinden…</p>
+      <section id="stage">
+        <div id="world"></div>
+        <p id="status" class="offline" role="status">Geen server · opnieuw verbinden…</p>
+        <div id="info">
+          <div id="brief"></div>
+          <details>
+            <summary>Python-code</summary>
+            <div id="code"></div>
+          </details>
+        </div>
+        <div id="controls">
+          <p id="feedback" role="status"></p>
+          <button type="button" id="test">▶ Test</button>
+          <button type="button" id="fly" disabled>Vlieg met de drone</button>
+        </div>
+      </section>
+    </main>
     <p id="warning" role="alert" hidden>
       STOP is niet aangekomen: geen verbinding met de server. Blijf uit de buurt van de drone. De
       stop wordt verstuurd zodra de verbinding terug is.

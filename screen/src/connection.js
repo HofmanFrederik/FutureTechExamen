@@ -11,6 +11,7 @@ const RETRY_MS = 1000;
 export function createConnection({ onMessage, onChange }) {
   let socket;
   let stopPending = false;
+  let echo = null; // ons eigen level, de server stuurt het ook naar ons terug
   const connected = () => socket.readyState === WebSocket.OPEN;
 
   async function reportOpen() {
@@ -36,12 +37,27 @@ export function createConnection({ onMessage, onChange }) {
     });
     socket.addEventListener('message', (event) => {
       const { type, data } = JSON.parse(event.data);
+      if (type === MESSAGE_TYPES.level && JSON.stringify(data) === echo) {
+        echo = null;
+        return;
+      }
       onMessage(type, data);
     });
   }
   connect();
 
   return {
+    /**
+     * Stuurt het level (voor de zonecheck van de server) en dan het programma.
+     * Wordt nooit bewaard voor later: geeft false als er nu geen verbinding is.
+     */
+    run(level, commands) {
+      if (!connected()) return false;
+      echo = JSON.stringify(level);
+      socket.send(message(MESSAGE_TYPES.level, level));
+      socket.send(message(MESSAGE_TYPES.run, commands));
+      return true;
+    },
     /** Stuurt de noodstop. Geeft false als de server hem nu niet kan ontvangen. */
     stop() {
       if (!connected()) {
