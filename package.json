@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "start": "node scripts/start.js",
     "dev": "concurrently -n screen,editor -c cyan,magenta \"npm run dev -w screen\" \"npm run dev -w editor\"",
     "dev:all": "concurrently -n server,screen,editor -c yellow,cyan,magenta \"npm run server\" \"npm run dev -w screen\" \"npm run dev -w editor\"",
     "dev:blocks": "npm run dev -w blocks",

@@ -5,8 +5,198 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
   font-family: system-ui, sans-serif;
   background: #0b1020;
   color: #f2f4f8;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+header,
+.panel-head,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #222c4a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Kaart ---------- */
+
+#map {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  aspect-ratio: 1;
+  margin: 8px 0;
+  /* Slepen mag de pagina niet laten scrollen. */
+  touch-action: none;
+  user-select: none;
+}
+
+.zone {
+  fill: #141c33;
+  stroke: #5b6a99;
+}
+
+.grid line {
+  stroke: #2a3556;
+}
+
+.grid text {
+  fill: #8d99bd;
+  font-size: 11px;
+}
+
+.start {
+  fill: #4da3ff;
+}
+
+.item {
+  cursor: grab;
+}
+
+.item .hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.hoop {
+  fill: #35d07f;
+  stroke: #35d07f;
+  stroke-width: 4;
+}
+
+.coin {
+  fill: #ffc93c;
+}
+
+.lava {
+  fill: #e5484d;
+  opacity: 0.75;
+}
+
+.wall {
+  fill: #b8c0d9;
+}
+
+.finish {
+  fill: #f2f4f8;
+}
+
+.finish text {
+  font-size: 20px;
+}
+
+.item.bad > :not(.hit, text) {
+  stroke: #ff7b00;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+.item.selected > :not(.hit, text) {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+/* ---------- Bediening ---------- */
+
+nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 1.3rem;
+}
+
+nav span {
+  font-size: 0.75rem;
+}
+
+#hint {
+  color: #8d99bd;
+  font-size: 0.9rem;
+}
+
+#panel {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #141c33;
+}
+
+#fields label {
+  display: grid;
+  grid-template-columns: 7.5em 1fr 2.5em;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 0.9rem;
+}
+
+#fields output {
+  text-align: right;
+}
+
+#problems {
+  padding: 0;
+  list-style: none;
+  color: #ffb070;
+  font-size: 0.9rem;
+}
+
+#problems.ok {
+  color: #35d07f;
+}
+
+#send {
+  flex: 1;
+  background: #2f6bff;
+  font-weight: 600;
+}
+
+#status {
+  min-height: 1.4em;
+  text-align: center;
 }
