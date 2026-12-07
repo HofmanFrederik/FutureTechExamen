@@ -58,6 +58,17 @@ export const REAL = {
   minMoveCm: 1, // a new trail point only after the drone moved this far
 };
 
+// Look of the virtual world: evening sky with stars, dark floor, lighter pad under the flight zone.
+export const BACKDROP = {
+  skyTop: 0x0b1030,
+  skyHorizon: 0x2b4a7a,
+  floor: 0x0f1a2e,
+  pad: 0x1d3150,
+  stars: 400,
+  seed: 11,
+  radius: 3000, // cm; keep below the camera far plane
+};
+
 // Green stripe on top of the player drone that shows the front. Sizes are factors of DRONE.size.x.
 export const PLAYER = {
   stripe: { color: 0x33ff4d, length: 1, width: 0.07, height: 0.12 },

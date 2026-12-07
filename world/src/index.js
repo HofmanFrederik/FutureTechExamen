@@ -11,6 +11,7 @@ import { createPathCloud } from './pathCloud.js';
 import { createRealDrone } from './real.js';
 import { createGhost } from './ghost.js';
 import { createFleet } from './fleet.js';
+import { createBackdrop } from './backdrop.js';
 import { createCollector } from './collect.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
@@ -37,6 +38,7 @@ export function createWorld(container) {
   const grid = new THREE.GridHelper(Math.max(w, d), 10);
   grid.position.set(w / 2, 0, -d / 2);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.6), grid);
+  createBackdrop(scene, [w, d]);
 
   const swarm = createSwarm(scene);
   swarm.parkAll(...rackCorner(startOf({ items: [] })));
