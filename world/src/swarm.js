@@ -18,6 +18,7 @@ export function createSwarm(scene) {
   const cur = new Float32Array(n * 3);
   const tgt = new Float32Array(n * 3);
   const delay = new Float32Array(n); // seconds before drone i starts flying
+  const route = Array.from({ length: n }, () => []); // waypoints after the current target
   const moving = new Set();
   const rest = new Array(n).fill(0xffffff); // colour a drone shows when it hangs still
   const lit = new Uint8Array(n); // 1 = shows the moving colour right now
@@ -45,8 +46,21 @@ export function createSwarm(scene) {
       swarm.setColor(i, SWARM.stateColors[state]);
     },
     // Send drone i to p after `delayS` seconds; it flies straight there in update(), slowing down on arrival.
-    flyTo(i, p, delayS = 0) {
-      tgt.set([p.x, p.y, p.z ?? 0], i * 3);
+    // With `laneCm` it goes straight up to that height, across, and straight down (no crossing of hanging drones).
+    flyTo(i, p, delayS = 0, laneCm = null) {
+      const end = { x: p.x, y: p.y, z: p.z ?? 0 };
+      const o = i * 3;
+      const way =
+        laneCm === null
+          ? [end]
+          : [
+              { x: cur[o], y: cur[o + 1], z: Math.max(laneCm, cur[o + 2]) },
+              { x: end.x, y: end.y, z: Math.max(laneCm, cur[o + 2]) },
+              end,
+            ];
+      const [first, ...rest] = way;
+      tgt.set([first.x, first.y, first.z], o);
+      route[i] = rest;
       delay[i] = delayS;
       moving.add(i);
     },
@@ -68,10 +82,10 @@ export function createSwarm(scene) {
         const dy = tgt[o + 1] - cur[o + 1];
         const dz = tgt[o + 2] - cur[o + 2];
         const dist = Math.hypot(dx, dy, dz);
-        const speed = Math.min(
-          SWARM.buildSpeedCmS,
-          Math.max(SWARM.minSpeedCmS, dist * SWARM.easeGain),
-        );
+        const onRoute = route[i].length > 0; // not the last leg: keep the speed, no slowing down
+        const speed = onRoute
+          ? SWARM.buildSpeedCmS
+          : Math.min(SWARM.buildSpeedCmS, Math.max(SWARM.minSpeedCmS, dist * SWARM.easeGain));
         const step = speed * dtS;
         const k = dist <= step ? 1 : step / dist;
         swarm.setPosition(i, {
@@ -79,7 +93,10 @@ export function createSwarm(scene) {
           y: cur[o + 1] + dy * k,
           z: cur[o + 2] + dz * k,
         });
-        if (k === 1) {
+        if (k === 1 && onRoute) {
+          const next = route[i].shift();
+          tgt.set([next.x, next.y, next.z], o);
+        } else if (k === 1) {
           moving.delete(i);
           lit[i] = 0;
           paint(i, rest[i]);
@@ -102,6 +119,18 @@ export function createSwarm(scene) {
     }
   };
 
+  // self-test: a drone on a lane climbs to it, crosses, and lands on its target
+  swarm.setPosition(1, { x: 0, y: 0, z: 0 });
+  swarm.flyTo(1, { x: 60, y: 0, z: 10 }, 0, 100);
+  let top = 0;
+  for (let k = 0; k < 300; k++) {
+    swarm.update(0.1);
+    top = Math.max(top, cur[5]);
+  }
+  console.assert(
+    top >= 99.9 && cur[3] === 60 && cur[5] === 10,
+    'a laned drone climbs, crosses and lands',
+  );
   // self-test: a drone reaches its target
   swarm.setColor(0, 0x112233);
   swarm.flyTo(0, { x: 10, y: 0, z: 0 });

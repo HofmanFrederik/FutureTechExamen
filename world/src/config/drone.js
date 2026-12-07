@@ -81,6 +81,14 @@ export const SWARM = {
   buildSpeedCmS: 120, // top speed of the swarm while building the level (faster than the player drone)
   easeGain: 2, // slows down near the target: speed = distance * gain, between min and top speed
   minSpeedCmS: 15, // so a drone always arrives
+  // Flight routes of the swarm: straight up to a lane high above the level, across, straight down. A drone's lane
+  // follows its place in the rack: the closer to the level, the lower the lane, so a drone that flies over the
+  // rack never meets one that is still climbing. In a column of the level the lowest drone arrives first and
+  // the highest leaves first, so nobody flies through a hanging drone.
+  lanes: { baseCm: 170, gapCm: 4, rows: 2 }, // gap > the 2.9 cm height of a drone // above the 150 cm ceiling of the player drone
+  leaveWaitS: 3, // a new level waits this long for the drones of the old level to clear the way
+  columnGapS: 0.6, // drones above each other in a column arrive this far apart
+  swapDelayS: 1.5, // a swap waits for the tired drone to climb out of the place
   staggerS: 2, // the last drone starts this long after the first (light-show feel)
   // Centre-to-centre distance of neighbours in walls, lava and rings. The model's propellers reach ~6.9 cm
   // from the centre (droneModel.js), so 14 cm keeps them apart whatever way a drone faces.

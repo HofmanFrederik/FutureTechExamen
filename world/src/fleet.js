@@ -21,6 +21,14 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
   let targets = [];
   let rack = [0, 0];
   let swaps = 0;
+  // Flight height of a drone: by its rack column (nearest to the level = lowest) and row (a few alternating).
+  const lane = (drone) => {
+    const col = drone % SWARM.rackCols;
+    const row = Math.floor(drone / SWARM.rackCols) % SWARM.lanes.rows;
+    return (
+      SWARM.lanes.baseCm + ((SWARM.rackCols - 1 - col) * SWARM.lanes.rows + row) * SWARM.lanes.gapCm
+    );
+  };
   let started = false;
 
   // The fullest parked drone, or -1 when none is charged enough to take over.
@@ -39,14 +47,14 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
     slotOf[drone] = slot;
     droneAt[slot] = drone;
     swarm.setColor(drone, targets[slot].color);
-    swarm.flyTo(drone, targets[slot], delayS);
+    swarm.flyTo(drone, targets[slot], delayS, lane(drone));
   }
 
   function sendHome(drone, delayS) {
     role[drone] = RETURNING;
     slotOf[drone] = -1;
     swarm.setState(drone, 'charging'); // shown orange while it flies, grey once it hangs in the rack
-    swarm.flyTo(drone, swarm.rackSlot(drone, ...rack), delayS);
+    swarm.flyTo(drone, swarm.rackSlot(drone, ...rack), delayS, lane(drone));
   }
 
   const fleet = {
@@ -54,6 +62,7 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
     /** Fills the places of a new level. A drone that is charged enough keeps its place number. */
     assign(newTargets, cx, cy) {
       const old = droneAt;
+      const oldTargets = targets;
       targets = newTargets;
       rack = [cx, cy];
       droneAt = [];
@@ -65,10 +74,39 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
           droneAt[s] = d;
         }
       });
-      targets.forEach((_, s) => {
+      // Drones of the old level that are not reused leave first, the highest of a column first.
+      const leaving = old.map((d, s) => [d, s]).filter(([d]) => d !== undefined && !kept.has(d));
+      leaving.sort((a, b) => oldTargets[b[1]].z - oldTargets[a[1]].z);
+      leaving.forEach(([d], k) => sendHome(d, (k / Math.max(1, leaving.length)) * SWARM.staggerS));
+      // New drones arrive after that, the lowest of a column first (the higher ones come down past it later).
+      const wait = leaving.length ? SWARM.leaveWaitS : 0;
+      const byHeight = [...targets.keys()].sort((a, b) => targets[a].z - targets[b].z);
+      const picks = []; // new drones: {slot, drone, delay, travel}
+      for (const s of byHeight) {
         const d = droneAt[s] ?? fullest();
-        if (d >= 0) place(d, s, (s / Math.max(1, targets.length)) * SWARM.staggerS);
-      });
+        if (d < 0 || kept.has(d)) continue; // kept drones already hang in their place
+        role[d] = ACTIVE; // taken, so the next pick is another drone
+        const from = swarm.rackSlot(d, cx, cy);
+        const to = targets[s];
+        const top = lane(d);
+        const length = top - from.z + Math.hypot(to.x - from.x, to.y - from.y) + (top - to.z);
+        picks.push({
+          slot: s,
+          drone: d,
+          delay: wait + (picks.length / Math.max(1, targets.length)) * SWARM.staggerS,
+          travel: length / SWARM.buildSpeedCmS,
+        });
+      }
+      // Several drones can hang above each other in one column: they come down from above, so each one must
+      // arrive a moment after the one below it (the lowest first), whatever their trip takes.
+      const arrival = new Map(); // column -> arrival time of the last (lowest-first) drone placed there
+      for (const p of picks) {
+        const column = `${Math.round(targets[p.slot].x)},${Math.round(targets[p.slot].y)}`;
+        const earliest = (arrival.get(column) ?? -Infinity) + SWARM.columnGapS - p.travel;
+        p.delay = Math.max(p.delay, earliest);
+        arrival.set(column, p.delay + p.travel);
+      }
+      for (const p of picks) place(p.drone, p.slot, p.delay);
       // First level of the session: these drones were already flying for a while, so the swaps spread out
       // instead of all 100 drones running dry at the same moment.
       if (!started) {
@@ -77,14 +115,14 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
           battery[d] = DRONE.reserveBattery + 10 + rng() * (90 - DRONE.reserveBattery);
         }
       }
-      // Drones of the previous level that were not reused go home.
-      for (const d of old) if (d !== undefined && !kept.has(d)) sendHome(d, 0);
       for (let i = 0; i < free; i++) {
         if (role[i] === RACK) swarm.setState(i, 'charging');
       }
     },
     /** Drains drones in the air, charges drones in the rack and swaps tired drones. `dtS` in real seconds. */
-    update(dtS) {
+    // `hold`: the player drone is flying, swaps wait until it has landed (a swarm drone never crosses its path).
+    // shortcut: a flight longer than the 20% reserve (~1.4 min) would run a drone dry, fine for the missions.
+    update(dtS, hold = false) {
       for (let i = 0; i < free; i++) {
         if (role[i] === RACK) {
           if (!swarm.isMoving(i)) battery[i] = Math.min(100, battery[i] + chargePerS * dtS);
@@ -94,13 +132,13 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
         if (role[i] === RETURNING && !swarm.isMoving(i)) {
           role[i] = RACK;
           swarm.setState(i, 'charging');
-        } else if (role[i] === ACTIVE) {
+        } else if (role[i] === ACTIVE && !hold) {
           if (battery[i] <= DRONE.reserveBattery) {
             const fresh = fullest();
             if (fresh >= 0) {
               const slot = slotOf[i];
               sendHome(i, 0);
-              place(fresh, slot, 0);
+              place(fresh, slot, SWARM.swapDelayS);
               swaps++;
             }
           }
