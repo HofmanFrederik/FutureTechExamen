@@ -56,6 +56,7 @@ export function simulate(
   let hazard = null;
   let finished = false;
   const coinsHit = new Set();
+  const coinHits = []; // {item, t}: which coin (index in level.items) was picked up when
   const hoopsHit = new Set();
   const path = [{ ...pos, yaw, t, led, battery: battery() }];
   const items = level.items;
@@ -77,6 +78,7 @@ export function simulate(
       if (it.type === 'coin' && !coinsHit.has(idx)) {
         if (Math.hypot(next.x - it.x, next.y - it.y, next.z - (it.z ?? 0)) <= SIM.coinRadiusCm) {
           coinsHit.add(idx);
+          coinHits.push({ item: idx, t });
           led = 'green';
         }
       } else if (it.type === 'hoop' || it.type === 'finish') {
@@ -187,6 +189,7 @@ export function simulate(
     path,
     result: hazard ?? (finished ? 'finish' : 'no-finish'),
     coins: coinsHit.size,
+    coinHits,
     hoops: hoopsHit.size,
     battery: battery(),
   };
@@ -282,4 +285,17 @@ console.assert(
 console.assert(
   simulate([{ cmd: 'takeoff' }, { cmd: 'land' }], demo, { battery: 10.5 }).result === 'low-battery',
   'start on a nearly empty battery',
+);
+
+// coin pickup: the result says which coin was picked up and when
+const grab = go([
+  { cmd: 'up', cm: 10 },
+  { cmd: 'forward', cm: 180 },
+  { cmd: 'left', cm: 30 },
+  { cmd: 'land' },
+]);
+console.assert(grab.coins === 1 && grab.coinHits.length === 1, 'the coin is picked up once');
+console.assert(
+  grab.coinHits[0].item === 1 && grab.coinHits[0].t > 0 && grab.coinHits[0].t < grab.path.at(-1).t,
+  'the pickup knows its coin and happens during the flight',
 );

@@ -78,7 +78,7 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
         }
       }
       // Drones of the previous level that were not reused go home.
-      for (const d of old) if (!kept.has(d)) sendHome(d, 0);
+      for (const d of old) if (d !== undefined && !kept.has(d)) sendHome(d, 0);
       for (let i = 0; i < free; i++) {
         if (role[i] === RACK) swarm.setState(i, 'charging');
       }
@@ -108,6 +108,15 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
       }
     },
     isActive: (i) => role[i] === ACTIVE,
+    /** Drone that hangs in place number `slot` of the level (undefined if none). */
+    droneAt: (slot) => droneAt[slot],
+    /** The drone of place `slot` leaves the level (a picked-up coin) and flies home; the place stays empty. */
+    takeOut(slot) {
+      const drone = droneAt[slot];
+      if (drone === undefined) return;
+      droneAt[slot] = undefined;
+      sendHome(drone, 0);
+    },
     /** Battery of every drone in the fleet (rounded %) and the numbers of the drones hanging in the level. */
     snapshot() {
       const battery = Array.from(this.battery.subarray(0, free), Math.round);

@@ -8,6 +8,8 @@ import {
   createResultCard,
   createWorkspace,
   finishAttempt,
+  finishChallenge,
+  highlightFlight,
   MISSIONS,
   onCommandsChange,
   toCommands,
@@ -46,9 +48,13 @@ const say = (text) => ($('feedback').textContent = text);
 
 let mission = null;
 let level = { zone: LIMITS.defaultZoneCm, items: [] };
-let editorLevel = null; // laatste level van de gsm, te spelen in "Vrij spel"
+let editorLevel = null; // laatste level van de gsm, te spelen als "Uitdaging" en in "Vrij spel"
+// De server stuurt een nieuw scherm het laatst gevlogen level, ook als dat een missie was:
+// zo'n level is geen uitdaging van de gsm.
+const missionLevels = new Set(MISSIONS.map((m) => JSON.stringify(missionLevel(m))));
 let connected = false;
 let test = null; // lopende testvlucht: { program, timer }
+let highlight = null; // gekleurde blokjes van de laatste testvlucht
 let tested = null; // programma dat veilig getest is en dus naar de drone mag
 let flight = null; // timer zolang de drone vliegt
 let airborne = false; // volgens de laatste positie van de server hangt de drone in de lucht
@@ -61,7 +67,8 @@ const workspace = createWorkspace($('blockly'));
 const world = createWorld($('world'));
 const brief = createMissionBrief($('brief'));
 createCodePanel($('code'), workspace);
-const nextMission = () => (mission ? MISSIONS[MISSIONS.indexOf(mission) + 1] : undefined);
+const nextMission = () =>
+  mission && !mission.challenge ? MISSIONS[MISSIONS.indexOf(mission) + 1] : undefined;
 createEditorQr($('qr'));
 const result = createResultCard({ onNext: () => map.select(nextMission().id) });
 
@@ -74,6 +81,7 @@ function render() {
 
 function cancelTest() {
   clearTimeout(test?.timer);
+  highlight?.stop();
   test = null;
 }
 
@@ -84,7 +92,8 @@ function selectMission(selected) {
   applyMission(workspace, mission); // juiste blokken + het bewaarde programma
   brief.show(mission);
   const freeLevel = editorLevel ?? { zone: LIMITS.defaultZoneCm, items: [] };
-  level = mission ? missionLevel(mission) : freeLevel;
+  // Een uitdaging staat al in zonecoördinaten (zoals de editor ze verstuurt).
+  level = mission?.challenge ? mission.level : mission ? missionLevel(mission) : freeLevel;
   clearTest(world);
   loadLevel(world, level);
   $('legend').replaceChildren(createLegend(level)); // alleen wat in dit level staat
@@ -111,6 +120,7 @@ function startTest() {
   tested = null;
   clearTest(world); // paden van de 1000x test weg
   const outcome = runCommands(world, commands, TEST_SPEEDUP);
+  highlight = highlightFlight(workspace, outcome, TEST_SPEEDUP); // blokje licht op, crash = rood
   const program = JSON.stringify(commands);
   const duration = (outcome.path.at(-1).t / TEST_SPEEDUP) * 1000;
   test = { program, timer: setTimeout(() => finishTest(outcome, program), duration + 500) };
@@ -121,13 +131,17 @@ function startTest() {
 function finishTest(outcome, program) {
   test = null;
   if (isSafe(outcome.result)) tested = program;
-  const problem = PROBLEMS[outcome.result];
+  const problem =
+    PROBLEMS[outcome.result] && `${PROBLEMS[outcome.result]} Kijk naar het rode blokje.`;
   if (mission) {
-    const score = finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
+    const score = mission.challenge
+      ? finishChallenge(mission, outcome)
+      : finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
     map.update(score.progress);
     say(problem ?? '');
     // Het venster blokkeert de STOP-knop: nooit tonen zolang de drone vliegt.
-    if (!flying()) result.show(score, mission, { hasNext: Boolean(nextMission()) });
+    const options = { hasNext: Boolean(nextMission()), reason: problem };
+    if (!flying()) result.show(score, mission, options);
   } else {
     const finish = outcome.result === 'finish' ? 'Finish gehaald!' : 'Finish niet gehaald.';
     say(`${problem ?? finish} Hoepels: ${outcome.hoops} · munten: ${outcome.coins}`);
@@ -140,7 +154,8 @@ function startThousandTest() {
   const commands = readCommands();
   if (!commands || flying()) return;
   const { runs, summary } = runTest(world, commands);
-  if (!mission) {
+  // Vrij spel en uitdaging: winnen = door de finishring, dat telt world/ zelf.
+  if (!mission || mission.challenge) {
     say(`${runs}x getest: ${summary}.`);
     return;
   }
@@ -214,10 +229,11 @@ const connection = createConnection({
         render();
       }
     }
-    if (type === MESSAGE_TYPES.level) {
+    if (type === MESSAGE_TYPES.level && !missionLevels.has(JSON.stringify(data))) {
       editorLevel = data;
-      if (flying()) say('Nieuw level ontvangen: kies na de vlucht "Vrij spel".');
-      else map.select(null);
+      const { id } = map.setChallenge(data);
+      if (flying()) say('Nieuw level ontvangen: kies na de vlucht "Uitdaging".');
+      else map.select(id);
     }
     // De server weigert onveilige programma's.
     // shortcut: 'error' staat nog niet in MESSAGE_TYPES van shared/, toevoegen met het team.

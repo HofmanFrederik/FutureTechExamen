@@ -9,6 +9,7 @@ import math
 
 import config
 from contract import COMMANDS, DEFAULT_ZONE_CM, MAX_HEIGHT_CM
+from obstacles import first_hazard
 
 MARGIN_CM = 0.01  # afrondingsfoutjes (bv. cos 90° ≠ precies 0) niet als fout tellen
 
@@ -22,6 +23,27 @@ def zone_of(level: dict | None) -> tuple[float, float]:
     if isinstance(zone, list | tuple) and len(zone) == 2 and all(map(_is_number, zone)):
         return float(zone[0]), float(zone[1])
     return DEFAULT_ZONE_CM
+
+
+def blocked_direction(motion, ranges_cm: dict) -> str | None:
+    """Naam van de richting waarin de drone beweegt en een obstakel te dichtbij ziet, anders None.
+
+    `motion` = (vooruit, links, omhoog) van de lopende beweging, `ranges_cm` = Multi-ranger
+    {"front", "back", "left", "right", "up"} in cm (None = niets gezien). Enkel de bewegingsrichting
+    telt, anders zou opstijgen naast een muur al een noodstop geven.
+    """
+    forward, left, up = motion
+    for name, moving in (
+        ("front", forward > 0),
+        ("back", forward < 0),
+        ("left", left > 0),
+        ("right", left < 0),
+        ("up", up > 0),
+    ):
+        seen = ranges_cm.get(name)
+        if moving and seen is not None and seen < config.MIN_CLEARANCE_CM:
+            return name
+    return None
 
 
 def start_of(level: dict | None) -> tuple[float, float]:
@@ -67,6 +89,7 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
 
     for i, command in enumerate(commands, start=1):
         name, cm = command["cmd"], command.get("cm", 0)
+        before = (x, y, z)
         if name == "takeoff":
             if not flying:
                 z, flying = config.TAKEOFF_CM, True
@@ -97,6 +120,10 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
         inside_y = -MARGIN_CM <= y <= depth + MARGIN_CM
         if not (inside_x and inside_y):
             return [f"{step}: de drone zou buiten de vliegzone vliegen ({x:.0f}, {y:.0f})"]
+        hazard = first_hazard(level, before, (x, y, z))
+        if hazard:
+            what = "in de lava" if hazard == "lava" else "tegen een muur"
+            return [f"{step}: de drone zou {what} vliegen"]
     return []
 
 
@@ -121,3 +148,14 @@ def flight_seconds(commands: list[dict]) -> float:
     if flying:  # geen land-blokje: de server landt zelf (runner.py)
         seconds += z / config.SPEED_CM_S
     return seconds
+
+
+if __name__ == "__main__":  # zelftest: python safety.py
+    near = {"front": 20, "back": 10, "left": None, "right": 500, "up": None}
+    assert blocked_direction((50, 0, 0), near) == "front"
+    assert blocked_direction((-50, 0, 0), near) == "back"
+    assert blocked_direction((0, 50, 0), near) is None  # links ziet niets
+    assert blocked_direction((0, -50, 0), near) is None  # rechts is ver weg
+    assert blocked_direction((0, 0, 0), near) is None  # stilhangen naast een muur mag
+    assert blocked_direction((0, 0, 10), {"up": 25}) == "up"
+    print("safety zelftest ok")
