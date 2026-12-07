@@ -13,23 +13,25 @@ from contract import COMMANDS, DEFAULT_ZONE_CM, MAX_HEIGHT_CM
 MARGIN_CM = 0.01  # afrondingsfoutjes (bv. cos 90° ≠ precies 0) niet als fout tellen
 
 
+def _is_number(value) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def zone_of(level: dict | None) -> tuple[float, float]:
     zone = (level or {}).get("zone")
-    if isinstance(zone, list | tuple) and len(zone) == 2:
+    if isinstance(zone, list | tuple) and len(zone) == 2 and all(map(_is_number, zone)):
         return float(zone[0]), float(zone[1])
     return DEFAULT_ZONE_CM
 
 
 def start_of(level: dict | None) -> tuple[float, float]:
     """Startplek van de drone: het laadstation in het level, anders de standaardplek."""
-    for item in (level or {}).get("items") or []:
+    items = (level or {}).get("items")
+    for item in items if isinstance(items, list) else []:
         if isinstance(item, dict) and item.get("type") == "charger":
-            return float(item["x"]), float(item["y"])
+            if _is_number(item.get("x")) and _is_number(item.get("y")):
+                return float(item["x"]), float(item["y"])
     return config.DEFAULT_START_CM
-
-
-def _is_number(value) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def check_format(commands) -> list[str]:
@@ -113,4 +115,6 @@ def flight_seconds(commands: list[dict]) -> float:
         else:
             seconds += cm / config.SPEED_CM_S
             z += {"up": cm, "down": -cm}.get(name, 0)
+    if flying:  # geen land-blokje: de server landt zelf (runner.py)
+        seconds += z / config.SPEED_CM_S
     return seconds
