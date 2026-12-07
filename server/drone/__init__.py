@@ -9,6 +9,7 @@ Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke 
     await emergency_land()
     position -> {"x", "y", "z"}     # in cm, oorsprong = startplek
     flying -> bool                  # hangt de drone in de lucht?
+    yaw -> float                    # kijkrichting in graden, 0 = +x, 90 = links
 """
 
 import config
