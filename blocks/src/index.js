@@ -3,6 +3,8 @@ import * as Blockly from 'blockly';
 import * as nl from 'blockly/msg/nl';
 import { buildToolbox, defineDroneBlocks, TOOLBOX } from './definitions.js';
 import { loadProgram, saveProgram } from './saved-programs.js';
+import { createHelperBar } from './helper-bar.js';
+import { enableTapToAdd } from './tap-to-add.js';
 import './toolbox-category.js';
 import './theme.css';
 import './blockly.css';
@@ -39,15 +41,29 @@ const programKeys = new WeakMap();
  */
 export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   const isPhone = window.matchMedia('(max-width: 600px)').matches;
-  const workspace = Blockly.inject(container, {
+  const helper = createHelperBar();
+  const root = document.createElement('div');
+  root.className = 'da-editor';
+  const host = document.createElement('div');
+  host.className = 'da-editor__blocks';
+  root.append(helper.element, host);
+  container.replaceChildren(root);
+
+  const workspace = Blockly.inject(host, {
     toolbox,
+    renderer: 'zelos', // grote, ronde blokken: makkelijker aan te tikken
     trashcan: true,
-    zoom: { controls: true, wheel: true, pinch: true, startScale: isPhone ? 0.85 : 1.1 },
+    zoom: { controls: true, wheel: true, pinch: true, startScale: isPhone ? 0.85 : 0.9 },
     grid: { spacing: 24, length: 2, colour: '#e3e7eb', snap: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
+  new ResizeObserver(() => Blockly.svgResize(workspace)).observe(host);
 
+  Blockly.Events.setRecordUndo(false); // het Start-blok kan je niet "ongedaan maken"
   addStartBlock(workspace);
+  Blockly.Events.setRecordUndo(true);
+  enableTapToAdd(workspace, host);
+  helper.connect(workspace);
   // Pas bewaren nadat applyMission() gezegd heeft bij welke missie het programma hoort.
   workspace.addChangeListener((event) => {
     const key = programKeys.get(workspace);
@@ -59,6 +75,7 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
 /** Zet een Start-blok linksboven in de werkruimte. */
 function addStartBlock(workspace) {
   const start = workspace.newBlock('drone_start');
+  start.setDeletable(false);
   start.initSvg();
   start.render();
   // Op gsm dichter bij de rand, anders valt een breed blok buiten beeld.
@@ -90,8 +107,10 @@ export function applyMission(workspace, mission) {
   } catch {
     workspace.clear(); // Onleesbaar bewaard programma: begin opnieuw.
   } finally {
+    const starts = workspace.getBlocksByType('drone_start');
+    starts.forEach((start) => start.setDeletable(false));
+    if (!starts.length) addStartBlock(workspace);
     Blockly.Events.setRecordUndo(true);
   }
-  if (!workspace.getBlocksByType('drone_start').length) addStartBlock(workspace);
   workspace.clearUndo();
 }
