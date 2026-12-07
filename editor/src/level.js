@@ -33,7 +33,7 @@ export const TYPES = {
   wall: {
     name: 'Muur',
     rule: 'Vlieg eroverheen of eromheen.',
-    defaults: { w: 100, h: 80 },
+    defaults: { w: 100, h: 80, rot: 0 },
     fields: { w: ['Lengte', 20, 300, 10], h: ['Hoogte', 20, 140, 10] },
   },
   finish: {
@@ -62,7 +62,9 @@ export function fitInZone(item) {
   if (item.type === 'finish') {
     // De bovenkant van de ring blijft onder de maximale vlieghoogte.
     item.lift = clamp(item.lift, 0, LIMITS.maxHeightCm - 2 * item.z);
-    // Een gedraaide ring neemt schuin plaats in.
+  }
+  if (item.type === 'finish' || item.type === 'wall') {
+    // Een gedraaide ring of muur neemt schuin plaats in.
     const rad = (item.rot * Math.PI) / 180;
     [hx, hy] = [Math.abs(Math.cos(rad)) * hx, Math.abs(Math.sin(rad)) * hx];
   }
@@ -102,9 +104,14 @@ export function toContract(items) {
     zone: [...ZONE],
     items: items.map((item) => {
       const { type, x, y, z, w, h, rot } = item;
-      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde; hoepel en finish: rot = vliegrichting.
+      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde, rot = richting van de muur;
+      // hoepel en finish: rot = vliegrichting.
       if (type === 'lava') return { type, x: x - w / 2, y: y - h / 2, w, h };
-      if (type === 'wall') return { type, x: x - w / 2, y, w, h };
+      if (type === 'wall') {
+        const rad = (rot * Math.PI) / 180;
+        const end = { x: x - (Math.cos(rad) * w) / 2, y: y - (Math.sin(rad) * w) / 2 };
+        return { type, ...end, w, h, rot };
+      }
       if (type === 'hoop') return { type, x, y, z, rot: (rot + 90) % 360 };
       if (type === 'finish') return { type, x, y, z, rot: (rot + 90) % 360, lift: item.lift };
       return { type, x, y, z };

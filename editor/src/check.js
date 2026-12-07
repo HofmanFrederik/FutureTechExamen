@@ -19,10 +19,14 @@ function hits(item, x, y, z) {
     );
   }
   if (item.type === 'wall') {
+    // In de richting van de muur (along) en loodrecht erop (across).
+    const rad = (item.rot * Math.PI) / 180;
+    const along = (x - item.x) * Math.cos(rad) + (y - item.y) * Math.sin(rad);
+    const across = -(x - item.x) * Math.sin(rad) + (y - item.y) * Math.cos(rad);
     return (
       z <= item.h + WALL_LIFT + MARGIN &&
-      Math.abs(x - item.x) <= hx + MARGIN &&
-      Math.abs(y - item.y) <= MARGIN
+      Math.abs(along) <= hx + MARGIN &&
+      Math.abs(across) <= MARGIN
     );
   }
   return false;

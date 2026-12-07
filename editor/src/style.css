@@ -294,6 +294,45 @@ main {
   user-select: none;
 }
 
+#map3d {
+  width: 100%;
+  height: 55vh;
+  height: 55dvh;
+  overflow: hidden;
+  border-radius: var(--da-radius);
+  touch-action: none;
+  user-select: none;
+}
+
+#map3d canvas {
+  display: block;
+}
+
+.view-switch {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--da-surface);
+}
+
+.view-switch button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--da-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button[aria-pressed='true'] {
+  background: var(--da-bg);
+  color: var(--da-accent-text);
+  box-shadow: var(--da-shadow);
+}
+
 #empty {
   position: absolute;
   top: 50%;
@@ -457,6 +496,11 @@ main {
   #app:has(#inspector:not([hidden])) #map {
     max-height: 42vh;
     max-height: 42dvh;
+  }
+
+  #app:has(#inspector:not([hidden])) #map3d {
+    height: 42vh;
+    height: 42dvh;
   }
 }
 
@@ -1019,10 +1063,12 @@ dialog p {
     padding: 4px 4px 8px;
   }
 
-  #app #map {
+  #app #map,
+  #app #map3d {
     flex: 1;
     min-height: 0;
     max-height: none;
+    height: auto;
   }
 
   .side {
