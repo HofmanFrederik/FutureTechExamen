@@ -35,11 +35,11 @@ export const MISSIONS = Object.freeze([
     hint: 'Hang "opstijgen" en daarna "landen" onder het Start-blok.',
     learns: 'Volgorde',
     categories: ['start', 'flight'],
-    check: { finish: true, hoops: 'none', coins: 'none' },
+    check: { finish: false, hoops: 'none', coins: 'none' }, // geen finish: je landt gewoon waar je opsteeg
     stars: { maxBlocks: 2 },
     level: {
       zone: [300, 300],
-      items: [{ type: 'finish', x: 0, y: 0, z: 0 }],
+      items: [],
     },
   },
   {
