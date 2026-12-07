@@ -91,18 +91,9 @@ export function simulate(
         const a = ringCoords(ring, prev);
         const b = ringCoords(ring, next);
         const crossed = (a.d < 0 && b.d >= 0) || (a.d >= 0 && b.d < 0);
-<<<<<<< feat/world-hoepelrand-lava
-        // A hoop's rim is a circle of drones: coming this close to it is a crash. (Not the finish: in a
-        // mission you land in the middle of it, right next to its lowest drone.)
-        if (it.type === 'hoop' && Math.hypot(b.d, Math.hypot(b.u, b.v) - ring.r) <= SIM.ringHitCm) {
-          hitRim = true;
-        } else if (crossed && Math.hypot(b.u, b.v) <= ring.r) {
-          if (it.type === 'hoop') hoopsHit.add(idx);
-          else finished = true;
-        }
-=======
-        if (crossed && Math.hypot(b.u, b.v) <= ring.r) hoopsHit.add(idx);
->>>>>>> dev
+        // A hoop's rim is a circle of drones: coming this close to it is a crash.
+        if (Math.hypot(b.d, Math.hypot(b.u, b.v) - ring.r) <= SIM.ringHitCm) hitRim = true;
+        else if (crossed && Math.hypot(b.u, b.v) <= ring.r) hoopsHit.add(idx);
       }
     });
     if (hitRim) return 'hoop';
