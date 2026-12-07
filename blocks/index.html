@@ -7,38 +7,41 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <div class="page">
-      <nav id="map" aria-label="Missies"></nav>
-      <main class="layout">
-        <div id="brief" class="layout__brief"></div>
-        <div id="blockly" class="layout__workspace"></div>
-        <aside class="panel layout__panel">
-          <div class="panel__section">
-            <h3>Test (tot de missiecheck #18 klaar is)</h3>
-            <div class="buttons">
-              <button type="button" id="success">✓ Simuleer: gelukt</button>
-              <button type="button" id="fail">✗ Simuleer: mislukt</button>
-              <button type="button" id="reset">Voortgang wissen</button>
-            </div>
-          </div>
-          <div class="panel__section">
-            <h3>Jouw code in Python</h3>
-            <div id="code"></div>
-          </div>
-          <div class="panel__section">
-            <p id="count"></p>
-            <details>
-              <summary>Commando-JSON (voor simulatie en drone)</summary>
-              <pre id="output"></pre>
-            </details>
-          </div>
-          <details class="panel__section">
-            <summary>Level-JSON (voor de 3D-wereld)</summary>
-            <pre id="level"></pre>
-          </details>
-        </aside>
-      </main>
+    <div class="page" data-view="blocks">
+      <nav id="map" class="page__map" aria-label="Missies"></nav>
+      <header class="page__brief">
+        <div id="brief"></div>
+        <button type="button" id="open-menu" class="menu-button" aria-label="Menu">⋯</button>
+      </header>
+      <div class="tabs" role="group" aria-label="Weergave">
+        <button type="button" data-view="blocks" aria-pressed="true">Blokjes</button>
+        <button type="button" data-view="code" aria-pressed="false">Python</button>
+      </div>
+      <main id="blockly" class="page__workspace"></main>
+      <aside class="page__code">
+        <h3>Jouw code in Python</h3>
+        <div id="code"></div>
+        <p id="count"></p>
+      </aside>
     </div>
+    <dialog id="menu" class="menu">
+      <h2>Menu</h2>
+      <h3>Test (tot de missiecheck #18 klaar is)</h3>
+      <form method="dialog" class="menu__buttons">
+        <button id="success">✓ Simuleer: gelukt</button>
+        <button id="fail">✗ Simuleer: mislukt</button>
+        <button id="reset">Voortgang wissen</button>
+        <button>Sluiten</button>
+      </form>
+      <details>
+        <summary>Commando-JSON (voor simulatie en drone)</summary>
+        <pre id="output"></pre>
+      </details>
+      <details>
+        <summary>Level-JSON (voor de 3D-wereld)</summary>
+        <pre id="level"></pre>
+      </details>
+    </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

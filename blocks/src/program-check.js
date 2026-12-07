@@ -33,7 +33,7 @@ export function checkProgram(workspace) {
     .getBlocksByType('drone_repeat', true)
     .find((b) => !b.getInputTargetBlock('DO'));
   if (emptyLoop) return message('tip', 'Sleep blokjes in het herhaal-blok.', emptyLoop);
-  if (!list.length) return message('tip', 'Tik op een kleur en dan op een blokje.');
+  if (!list.length) return message('tip', 'Tik op een blokje om het toe te voegen.');
   if (list.length > MAX_COMMANDS) {
     return message('warning', 'Te veel stappen! Herhaal minder vaak.');
   }

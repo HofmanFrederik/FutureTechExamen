@@ -75,3 +75,16 @@ document.getElementById('reset').addEventListener('click', () => {
 
 // Handig om te testen in de console van de browser.
 window.workspace = workspace;
+
+const menu = document.getElementById('menu');
+document.getElementById('open-menu').addEventListener('click', () => menu.showModal());
+
+// Gsm: wisselen tussen de blokjes en de Python-code.
+const page = document.querySelector('.page');
+const tabs = document.querySelectorAll('.tabs button');
+tabs.forEach((tab) =>
+  tab.addEventListener('click', () => {
+    page.dataset.view = tab.dataset.view;
+    tabs.forEach((other) => other.setAttribute('aria-pressed', String(other === tab)));
+  }),
+);
