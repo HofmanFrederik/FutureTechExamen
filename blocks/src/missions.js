@@ -111,6 +111,80 @@ export const MISSIONS = Object.freeze([
       ],
     },
   },
+  {
+    id: 'zigzag',
+    title: 'Zigzag',
+    goal: 'Pak de 3 munten en land op de finish, zonder te draaien.',
+    hint: 'Je kan ook opzij vliegen: gebruik "links" en "rechts" in het vlieg-blok.',
+    learns: 'Opzij vliegen',
+    categories: ['start', 'flight', 'move'],
+    check: { finish: true, hoops: 'none', coins: 'all' },
+    stars: { maxBlocks: 6 },
+    level: {
+      zone: [300, 300],
+      items: [
+        { type: 'coin', x: 100, y: 0, z: 50 },
+        { type: 'coin', x: 100, y: 100, z: 50 },
+        { type: 'coin', x: 200, y: 100, z: 50 },
+        { type: 'finish', x: 200, y: 0, z: 0 },
+      ],
+    },
+  },
+  {
+    id: 'hoepel-en-munt',
+    title: 'Munt en hoepel',
+    goal: 'Pak eerst de munt, vlieg dan door de hoepel en land op de finish.',
+    hint: 'De munt hangt laag, de hoepel hoog. Vlieg omhoog nadat je de munt hebt.',
+    learns: 'Plannen in 3D',
+    categories: ['start', 'flight', 'move'],
+    check: { finish: true, hoops: 'all', coins: 'all' },
+    stars: { maxBlocks: 5 },
+    level: {
+      zone: [300, 300],
+      items: [
+        { type: 'coin', x: 100, y: 0, z: 50 },
+        { type: 'hoop', x: 100, y: 100, z: 100, rot: 90 },
+        { type: 'finish', x: 100, y: 200, z: 0 },
+      ],
+    },
+  },
+  {
+    id: 'de-trap',
+    title: 'De trap',
+    goal: 'Vlieg als een trap omhoog langs de 3 munten en land daarna.',
+    hint: 'Herhaal 3 keer: vooruit 50 cm en omhoog 25 cm.',
+    learns: 'Lussen in 3D',
+    categories: ['start', 'flight', 'move', 'repeat'],
+    check: { finish: true, hoops: 'none', coins: 'all' },
+    stars: { maxBlocks: 5, needsLoop: true },
+    level: {
+      zone: [300, 300],
+      items: [
+        { type: 'coin', x: 50, y: 0, z: 75 },
+        { type: 'coin', x: 100, y: 0, z: 100 },
+        { type: 'coin', x: 150, y: 0, z: 125 },
+        { type: 'finish', x: 150, y: 0, z: 0 },
+      ],
+    },
+  },
+  {
+    id: 'driehoek',
+    title: 'De driehoek',
+    goal: 'Vlieg een driehoek langs de 2 munten en land terug op je startplek.',
+    hint: 'Een driehoek heeft 3 hoeken. Herhaal 3 keer: vooruit 150 cm en draai 120 graden.',
+    learns: 'Hoeken',
+    categories: ['start', 'flight', 'move', 'turn', 'repeat'],
+    check: { finish: true, hoops: 'none', coins: 'all' },
+    stars: { maxBlocks: 5, needsLoop: true },
+    level: {
+      zone: [300, 300],
+      items: [
+        { type: 'coin', x: 150, y: 0, z: 50 },
+        { type: 'coin', x: 75, y: 130, z: 50 },
+        { type: 'finish', x: 0, y: 0, z: 0 },
+      ],
+    },
+  },
 ]);
 
 /** Zoekt een missie op id. */
