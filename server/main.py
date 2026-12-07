@@ -52,8 +52,8 @@ def battery_low() -> bool:
 
 def battery_check(commands: list[dict]) -> list[str]:
     """Genoeg batterij voor het hele programma + reserve? (regel uit de drone-specs)"""
-    if drone.battery is None:
-        return []
+    if drone.battery is None:  # echte drone, nog geen meting: niet blind vertrekken
+        return ["Batterij nog onbekend. Wacht een paar seconden en probeer opnieuw."]
     needed = flight_seconds(commands) * battery.drain_pct_per_s()
     reserve = max(config.RESERVE_BATTERY_PCT, config.AUTO_LAND_BATTERY_PCT)
     if drone.battery < needed + reserve:
