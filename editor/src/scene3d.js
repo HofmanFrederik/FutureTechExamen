@@ -12,15 +12,14 @@ const TAP = 6; // px: minder bewegen is een tik, geen sleepbeweging
 // Level (x rechts, y weg van je, z omhoog) naar Three.js (y omhoog), zoals world/src/coords.js.
 const at = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 
-/** Welk veld het hoogte-pijltje aanpast, per type (lava ligt altijd op de grond). */
-const HEIGHT_KEY = { hoop: 'z', coin: 'z', wall: 'h', finish: 'lift' };
+/** Welk veld het hoogte-pijltje aanpast, per type (lava en finish liggen op de grond). */
+const HEIGHT_KEY = { hoop: 'z', coin: 'z', wall: 'h' };
 
 /** Hoogte van de bovenkant van een onderdeel. */
 function topOf(item) {
   if (item.type === 'hoop') return item.z + HOOP_RADIUS;
   if (item.type === 'coin') return item.z + 10;
   if (item.type === 'wall') return item.h;
-  if (item.type === 'finish') return item.lift + 2 * item.z;
   return 4;
 }
 
@@ -28,7 +27,6 @@ function topOf(item) {
 function bottomOf(item) {
   if (item.type === 'hoop') return item.z - HOOP_RADIUS;
   if (item.type === 'coin') return item.z - 10;
-  if (item.type === 'finish') return item.lift;
   return 0;
 }
 
@@ -85,12 +83,13 @@ function buildItem(item) {
     add(new THREE.BoxGeometry(item.w, item.h, 6), MATERIALS.wall, item.h / 2);
     add(new THREE.BoxGeometry(item.w, item.h, 24), MATERIALS.hit, item.h / 2);
   } else if (item.type === 'finish') {
-    const centre = item.lift + item.z;
-    add(new THREE.TorusGeometry(item.z, 3, 12, 48), MATERIALS.finish, centre);
-    add(new THREE.CircleGeometry(item.z + 6, 24), MATERIALS.hit, centre);
-    // Vlaggetje bovenop, zodat je de finish meteen herkent.
-    add(new THREE.CylinderGeometry(1, 1, 24, 6), MATERIALS.finish, centre + item.z + 12);
-    add(new THREE.BoxGeometry(16, 10, 1), MATERIALS.flag, centre + item.z + 19).position.x = 8;
+    // Cirkel plat op de grond: daarin landen.
+    const flat = -Math.PI / 2;
+    add(new THREE.TorusGeometry(item.z, 3, 12, 48), MATERIALS.finish, 2).rotation.x = flat;
+    add(new THREE.CircleGeometry(item.z, 32), MATERIALS.hit, 1).rotation.x = flat;
+    // Vlaggetje in het midden, zodat je de finish meteen herkent.
+    add(new THREE.CylinderGeometry(1, 1, 30, 6), MATERIALS.finish, 15);
+    add(new THREE.BoxGeometry(16, 10, 1), MATERIALS.flag, 25).position.x = 8;
   }
 
   // Zwevende onderdelen: een paaltje en een schaduw op de grond tonen waar ze precies staan.

@@ -41,7 +41,7 @@ In de demo vliegt er dus geen echte drone: op het scherm zie je de nep-drone doo
 | 🪙 Munt | 1 gouden drone | Verzamelen voor punten |
 | 🔥 Lava | Rode drones laag bij de grond | Raken = mislukt |
 | 🧱 Muur | Raster van drones | Erover, eronder of rond |
-| 🏁 Finish | Ring van drones | Einde van het level |
+| 🏁 Finish | Cirkel van drones op de grond | Erin landen = gewonnen |
 
 ## Veiligheid 🛑
 - **Noodstop**: STOP-knop op het scherm en de **spatiebalk** laten de drone meteen landen.

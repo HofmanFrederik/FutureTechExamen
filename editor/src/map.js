@@ -3,7 +3,7 @@ import { halfSize, HOOP_RADIUS, ZONE } from './level.js';
 
 const [WIDTH, DEPTH] = ZONE;
 // Volgorde van tekenen: kleine elementen bovenaan, zodat je ze kan aanraken.
-const LAYERS = ['lava', 'wall', 'charger', 'finish', 'hoop', 'coin'];
+const LAYERS = ['lava', 'finish', 'wall', 'charger', 'hoop', 'coin'];
 
 export function svg(tag, attributes = {}, parent) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -87,9 +87,8 @@ function drawShape(item, group) {
     svg('rect', { x: -hx, y: -13, width: 2 * hx, height: 26, class: 'hit' }, group);
     svg('rect', { x: -hx, y: -6, width: 2 * hx, height: 12, rx: 2, class: 'shape' }, group);
   } else if (item.type === 'finish') {
-    svg('rect', { x: -hx, y: -14, width: 2 * hx, height: 28, class: 'hit' }, group);
-    svg('rect', { x: -hx, y: -6, width: 2 * hx, height: 12, class: 'shape' }, group);
-    svg('path', { d: 'M0 -6V-32', class: 'pole' }, group);
+    svg('circle', { r: hx, class: 'shape' }, group);
+    svg('path', { d: 'M0 0V-32', class: 'pole' }, group);
     svg('path', { d: 'M0 -32h20l-5 7l5 7H0Z', class: 'flag' }, group);
   } else if (item.type === 'hoop') {
     const r = HOOP_RADIUS;
@@ -119,9 +118,8 @@ function drawOutline(item, group, className) {
 }
 
 function heightLabel(item) {
-  // Bij een finish is z de grootte van de ring: enkel een label als hij zweeft.
-  if (item.type === 'finish') return item.lift ? `${item.lift} cm` : '';
-  if (item.type === 'lava') return '';
+  // Lava en finish liggen op de grond: geen hoogte te tonen.
+  if (item.type === 'lava' || item.type === 'finish') return '';
   if (item.type === 'charger') return 'start';
   const height = item.type === 'wall' ? item.h : item.z;
   return `${height} cm`;
@@ -129,15 +127,29 @@ function heightLabel(item) {
 
 /**
  * Zet de kaart op in `root`.
- * @param handlers onSelect(item|null), onDragStart(), onDrag(item, x, y)
+ * @param handlers onSelect(item|null), onDragStart(), onDrag(item, x, y), onRoute(points)
  */
-export function createMap(root, { onSelect, onDragStart, onDrag }) {
+export function createMap(root, { onSelect, onDragStart, onDrag, onRoute }) {
   root.setAttribute('viewBox', `-30 -18 ${WIDTH + 48} ${DEPTH + 40}`);
   drawBackground(root);
   const layer = svg('g', {}, root);
   const guides = svg('g', { class: 'guides' }, root);
   let drawn = []; // elementen in de volgorde waarin ze getekend zijn
   let drag = null;
+  const stroke = svg('polyline', { class: 'route' }, root); // de lijn die getekend wordt
+  let drawing = false; // tekenstand: de vinger tekent een route in plaats van te slepen
+  let line = null; // { id, points } zolang de vinger beneden is
+
+  function setDrawing(on) {
+    drawing = on;
+    line = null;
+    stroke.setAttribute('points', '');
+  }
+
+  function addPoint(event) {
+    line.points.push(toLevel(event.clientX, event.clientY));
+    stroke.setAttribute('points', line.points.map(({ x, y }) => `${x},${DEPTH - y}`).join(' '));
+  }
 
   /** Positie van de vinger in level-coördinaten. */
   function toLevel(clientX, clientY) {
@@ -183,7 +195,13 @@ export function createMap(root, { onSelect, onDragStart, onDrag }) {
   }
 
   root.addEventListener('pointerdown', (event) => {
-    if (drag) return; // tweede vinger negeren
+    if (drag || line) return; // tweede vinger negeren
+    if (drawing) {
+      line = { id: event.pointerId, points: [] };
+      root.setPointerCapture(event.pointerId);
+      addPoint(event);
+      return;
+    }
     const group = event.target.closest('.item');
     const item = group ? drawn[group.dataset.index] : null;
     onSelect(item);
@@ -194,6 +212,7 @@ export function createMap(root, { onSelect, onDragStart, onDrag }) {
   });
 
   root.addEventListener('pointermove', (event) => {
+    if (line?.id === event.pointerId) addPoint(event);
     if (drag?.id !== event.pointerId) return;
     const { x, y } = toLevel(event.clientX, event.clientY);
     const target = [x + drag.dx, y + drag.dy];
@@ -208,11 +227,18 @@ export function createMap(root, { onSelect, onDragStart, onDrag }) {
 
   for (const type of ['pointerup', 'pointercancel']) {
     root.addEventListener(type, (event) => {
+      if (line?.id === event.pointerId) {
+        const { points } = line;
+        line = null;
+        stroke.setAttribute('points', '');
+        if (type === 'pointerup') onRoute(points);
+        return;
+      }
       if (drag?.id !== event.pointerId) return;
       drag = null;
       showGuides();
     });
   }
 
-  return { draw, toLevel, contains };
+  return { draw, toLevel, contains, setDrawing };
 }

@@ -21,6 +21,7 @@ import {
   ZONE,
 } from './level.js';
 import { createMap } from './map.js';
+import { routeItems } from './route.js';
 import { createScene3d } from './scene3d.js';
 import { drawSideView } from './side-view.js';
 
@@ -41,6 +42,7 @@ const history = []; // vorige toestanden, voor "ongedaan maken"
 let sent = null; // laatst bevestigde level
 let sendFailed = false;
 let showAllProblems = false;
+let viewBeforeRoute = null; // niet null = tekenstand; onthoudt de weergave van ervoor
 
 const handlers = {
   onSelect: select,
@@ -56,6 +58,19 @@ const handlers = {
     fitInZone(item);
     syncFields.forEach((sync) => sync());
     render();
+  },
+  // Enkel in tekenstand: de getekende lijn wordt hoepels en een finish.
+  onRoute(points) {
+    const route = routeItems(points);
+    if (!route) {
+      toast('Teken een langere lijn');
+      return;
+    }
+    remember();
+    // Muren, lava en munten blijven staan; de oude hoepels en finish worden vervangen.
+    items = [...items.filter((item) => item.type !== 'hoop' && item.type !== 'finish'), ...route];
+    stopRoute();
+    toast(`Route gemaakt met ${route.length - 1} hoepel${route.length > 2 ? 's' : ''}`);
   },
 };
 const map = createMap($('map'), handlers);
@@ -110,6 +125,7 @@ function freeSpot() {
 }
 
 function add(type, position) {
+  stopRoute();
   // Er is maar één finish: opnieuw kiezen verplaatst of selecteert de bestaande.
   const finish = type === 'finish' && items.find((item) => item.type === 'finish');
   if (finish) {
@@ -143,16 +159,43 @@ function duplicate() {
 function rotate() {
   remember();
   selected.rot = (selected.rot + 45) % 180;
-  fitInZone(selected); // een gedraaide finish of muur mag niet buiten de zone steken
+  fitInZone(selected); // een gedraaide muur mag niet buiten de zone steken
   render();
 }
 
 function replaceLevel(next, message, nextInfo = newInfo()) {
+  stopRoute();
   remember();
   items = withStart(next.map((item) => ({ ...item })));
   setInfo(nextInfo);
   select(null);
   toast(message);
+}
+
+// ---------- Route tekenen ----------
+
+function showRouteMode(on) {
+  map.setDrawing(on);
+  $('route').setAttribute('aria-pressed', on);
+  $('route').textContent = on ? 'Stoppen' : 'Teken route';
+  $('map').classList.toggle('drawing', on);
+}
+
+function startRoute() {
+  viewBeforeRoute = view;
+  setView('top'); // tekenen kan alleen op het bovenaanzicht
+  showRouteMode(true);
+  select(null);
+  toast('Teken met je vinger een lijn vanaf de start');
+}
+
+/** @param {string} [nextView]  Weergave na het tekenen, standaard die van ervoor. */
+function stopRoute(nextView = viewBeforeRoute) {
+  if (viewBeforeRoute === null) return;
+  viewBeforeRoute = null;
+  showRouteMode(false);
+  setView(nextView);
+  select(null);
 }
 
 // ---------- Tekenen ----------
@@ -163,7 +206,7 @@ function render() {
   const bad = new Set(problems.map((problem) => problem.item));
   map.draw(items, selected, bad);
   scene3d.draw(items, selected, bad);
-  $('empty').hidden = items.some((item) => item.type !== 'charger');
+  $('empty').hidden = viewBeforeRoute !== null || items.some((item) => item.type !== 'charger');
   $('undo').disabled = !history.length;
   if (selected) drawSideView($('side-view'), selected);
   renderFooter();
@@ -221,7 +264,8 @@ function slider(key, [label, min, max, step]) {
 function setView(next) {
   view = next;
   localStorage.setItem(VIEW_KEY, view);
-  $('map').hidden = view !== 'top';
+  // toggleAttribute: de kaart is een SVG, en daar doet de eigenschap .hidden niets.
+  $('map').toggleAttribute('hidden', view !== 'top');
   $('map3d').hidden = view !== '3d';
   scene3d.setActive(view === '3d');
   document.querySelectorAll('[data-view]').forEach((button) => {
@@ -428,12 +472,17 @@ $('send').addEventListener('click', () => {
   connection.send(toContract(items, info));
 });
 document.querySelectorAll('[data-view]').forEach((button) => {
-  button.addEventListener('click', () => setView(button.dataset.view));
+  button.addEventListener('click', () => {
+    stopRoute(button.dataset.view);
+    setView(button.dataset.view);
+  });
 });
+$('route').addEventListener('click', () => (viewBeforeRoute === null ? startRoute() : stopRoute()));
 $('help').addEventListener('close', () => localStorage.setItem(HELP_KEY, '1'));
 
 window.addEventListener('keydown', (event) => {
   if (event.target.closest('input, dialog')) return;
+  if (event.key === 'Escape') stopRoute();
   if (event.key === 'Delete' || event.key === 'Backspace') remove();
   if (event.key === 'z' && (event.ctrlKey || event.metaKey)) undo();
 });

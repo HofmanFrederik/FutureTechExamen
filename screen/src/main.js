@@ -152,7 +152,7 @@ function startThousandTest() {
   const commands = readCommands();
   if (!commands || flying()) return;
   const { runs, summary } = runTest(world, commands);
-  // Uitdaging: winnen = door de finishring, dat telt world/ zelf.
+  // Uitdaging: winnen = op de finish landen, dat telt world/ zelf.
   if (mission?.challenge) {
     say(`${runs}x getest: ${summary}.`);
     return;
