@@ -16,10 +16,12 @@ const commands = await (await fetch('/data/commands.json')).json();
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
 bar.innerHTML =
-  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="other">Ander level</button> <button id="real">Echte drone (nep)</button> <button id="other-route">Andere route (x5)</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
+  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="other">Ander level</button> <button id="real">Echte drone (nep)</button> <button id="other-route">Andere route (x5)</button> <button id="stop">STOP (spatie)</button> <span id="battery"></span> <span id="out"></span>';
 document.body.append(bar);
 
 const out = bar.querySelector('#out');
+const battery = bar.querySelector('#battery');
+setInterval(() => (battery.textContent = `🔋 ${Math.round(world.player.battery())}%`), 200);
 const RESULT = {
   finish: 'Finish gehaald! 🏁',
   'no-finish': 'Geen finish',
@@ -27,6 +29,7 @@ const RESULT = {
   wall: 'Muur geraakt 🧱',
   'too-high': 'Te hoog',
   'out-of-zone': 'Buiten de zone',
+  'low-battery': 'Batterij bijna leeg: automatisch geland 🔋',
 };
 bar.querySelector('#go').onclick = () => {
   const r = runCommands(world, commands, 5);

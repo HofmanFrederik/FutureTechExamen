@@ -12,6 +12,7 @@ export function createPlayer(scene, swarm) {
   let rate = 1;
   let seg = 0;
   let points = [];
+  let batteryNow = 100;
 
   const show = (p, led) => {
     swarm.setPosition(id, p, p.yaw);
@@ -22,6 +23,7 @@ export function createPlayer(scene, swarm) {
   const player = {
     id,
     isPlaying: () => path !== null,
+    battery: () => batteryNow, // % of the drone on screen, for the UI
     // Fly `newPath` ([{x,y,z,yaw,t,led}]); `speedup` > 1 plays faster than real time.
     // shortcut: the player drone appears at the start point, flying in from the rack comes with the fleet swap.
     play(newPath, speedup = 1) {
@@ -31,6 +33,7 @@ export function createPlayer(scene, swarm) {
       rate = speedup;
       points = [path[0]];
       drawTrail(points);
+      batteryNow = path[0].battery;
       show(path[0], path[0].led);
       if (path.length < 2) path = null; // nothing to fly
     },
@@ -50,6 +53,7 @@ export function createPlayer(scene, swarm) {
       const f = b.t > a.t ? Math.min(1, Math.max(0, (time - a.t) / (b.t - a.t))) : 1;
       const lerp = (k) => a[k] + (b[k] - a[k]) * f;
       const cur = { x: lerp('x'), y: lerp('y'), z: lerp('z'), yaw: lerp('yaw') };
+      batteryNow = lerp('battery');
       show(cur, b.led);
       drawTrail([...points, cur]);
       if (f === 1 && seg === path.length - 2) path = null;

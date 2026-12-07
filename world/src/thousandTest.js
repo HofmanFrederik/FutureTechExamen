@@ -8,6 +8,7 @@ const LABEL = {
   wall: 'botst tegen een muur',
   'too-high': 'vliegt te hoog',
   'out-of-zone': 'vliegt buiten de zone',
+  'low-battery': 'heeft een lege batterij',
   'no-finish': 'haalt de finish niet',
 };
 
