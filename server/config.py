@@ -13,10 +13,12 @@ TURN_DEG_S = 90  # draaisnelheid
 MAX_TURN_DEG = 360  # grotere draai weigeren, = max van het draai-blokje (blocks/src/definitions.js)
 LAVA_HIT_Z_CM = 20  # lager dan dit boven lava = verbrand (= SIM.lavaHitZCm in world)
 WALL_THICKNESS_CM = 5  # = SIM.wallThicknessCm
+HOOP_RADIUS_CM = 30  # = SWARM.hoop.radiusCm
+RING_HIT_CM = 10  # zo dicht bij de rand van een hoepel = botsing (= SIM.ringHitCm)
 WALL_TOP_MARGIN_CM = 5  # een muur telt tot zoveel cm boven zijn hoogte (= SWARM.lavaZCm)
 PATH_STEP_CM = 2  # zo vaak controleren we onderweg op muren en lava (= SIM.stepCm)
 RANGER_MAX_CM = 300  # zo ver ziet de nep-Multi-ranger
-MIN_CLEARANCE_CM = 30  # Multi-ranger: zo dichtbij een obstakel of drone in je vliegrichting = stoppen en landen
+MIN_CLEARANCE_CM = 30  # Multi-ranger: obstakel of drone zo dicht in je vliegrichting = stop en land
 TAKEOFF_CM = 50  # hoogte na "takeoff"
 # Startplek zonder laadstation in het level, = DEFAULT_START in world/src/simulate.js
 DEFAULT_START_CM = (20.0, 20.0)

@@ -122,7 +122,8 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
             return [f"{step}: de drone zou buiten de vliegzone vliegen ({x:.0f}, {y:.0f})"]
         hazard = first_hazard(level, before, (x, y, z))
         if hazard:
-            what = "in de lava" if hazard == "lava" else "tegen een muur"
+            hoop = "tegen de rand van een hoepel"
+            what = {"lava": "in de lava", "hoop": hoop}.get(hazard, "tegen een muur")
             return [f"{step}: de drone zou {what} vliegen"]
     return []
 

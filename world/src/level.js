@@ -1,4 +1,5 @@
 import { SWARM } from './config/drone.js';
+import { lavaCells } from './lavaSpurts.js';
 
 const rad = (deg) => (deg * Math.PI) / 180;
 
@@ -24,15 +25,15 @@ export function levelTargets(level) {
     } else if (it.type === 'coin') {
       out.push({ x: it.x, y: it.y, z, color: SWARM.coinColor });
     } else if (it.type === 'lava') {
-      for (let dx = 0; dx <= it.w; dx += SWARM.spacingCm)
-        for (let dy = 0; dy <= it.h; dy += SWARM.spacingCm)
-          out.push({
-            x: it.x + dx,
-            y: it.y + dy,
-            z: SWARM.lavaZCm,
-            color: SWARM.lavaColor,
-            lava: true, // for the bubbling effect
-          });
+      // same cells as the lava spurts use, so a spurt knows which drone to lift
+      for (const { x, y } of lavaCells(it))
+        out.push({
+          x,
+          y,
+          z: SWARM.lavaZCm,
+          color: SWARM.lavaColor,
+          lava: true, // for the bubbling effect
+        });
     } else if (it.type === 'wall') {
       const ux = Math.cos(rad(it.rot ?? 0));
       const uy = Math.sin(rad(it.rot ?? 0));

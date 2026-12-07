@@ -2,7 +2,7 @@
 // Gaat het mis, dan blijft het blokje waar het gebeurde rood tot je iets verandert.
 import './flight-highlight.css';
 
-const CRASHES = ['lava', 'wall', 'too-high', 'out-of-zone', 'low-battery'];
+const CRASHES = ['lava', 'spurt', 'hoop', 'wall', 'too-high', 'out-of-zone', 'low-battery'];
 const LAVA_HIT_CM = 20; // gelijk aan SIM.lavaHitZCm in world/
 
 /** Blokjes in de volgorde van uitvoering, lussen uitgerold (zoals toCommands). */

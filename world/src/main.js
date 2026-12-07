@@ -32,6 +32,8 @@ const RESULT = {
   finish: 'Finish gehaald! 🏁',
   'no-finish': 'Geen finish',
   lava: 'Lava geraakt 🔥',
+  spurt: 'Geraakt door een lavaspuiter 🌋',
+  hoop: 'Hoepel geraakt ⭕',
   wall: 'Muur geraakt 🧱',
   'too-high': 'Te hoog',
   'out-of-zone': 'Buiten de zone',
