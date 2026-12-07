@@ -5,7 +5,7 @@ import './result-card.css';
  * Maakt een resultaatvenster (native <dialog>, dus focus en Escape werken vanzelf).
  *
  * @param {{ onRetry?: () => void, onNext?: () => void }} [options]
- * @returns {{ show: (score: import('./stars.js').Score, mission: import('./missions.js').Mission, options?: { hasNext?: boolean }) => void, hide: () => void, element: HTMLDialogElement }}
+ * @returns {{ show: (score: import('./stars.js').Score, mission: import('./missions.js').Mission, options?: { hasNext?: boolean, reason?: string }) => void, notice: (text: string) => void, hide: () => void, element: HTMLDialogElement }}
  */
 export function createResultCard({ onRetry, onNext } = {}) {
   const dialog = document.createElement('dialog');
@@ -30,7 +30,7 @@ export function createResultCard({ onRetry, onNext } = {}) {
     return el;
   };
 
-  const show = (score, mission, { hasNext = false } = {}) => {
+  const show = (score, mission, { hasNext = false, reason = '' } = {}) => {
     const title = document.createElement('h2');
     title.id = 'da-result-title';
     title.textContent = score.success ? 'Missie gelukt!' : 'Nog niet gelukt';
@@ -70,6 +70,8 @@ export function createResultCard({ onRetry, onNext } = {}) {
         ? 'Lukt het met nog meer sterren?'
         : 'Perfect! Alle sterren verdiend.'
       : `💡 ${mission.hint}`;
+    // Een eigen uitleg (bv. "Je hebt 2 van de 3 munten") komt ervoor.
+    if (reason) tip.textContent = score.success ? reason : `${reason} ${tip.textContent}`;
 
     const actions = document.createElement('div');
     actions.className = 'da-result__actions';
@@ -82,5 +84,21 @@ export function createResultCard({ onRetry, onNext } = {}) {
     actions.lastElementChild.focus();
   };
 
-  return { show, hide: () => dialog.close(), element: dialog };
+  /** Popup zolang het programma nog niet af is. */
+  const notice = (text) => {
+    const title = document.createElement('h2');
+    title.id = 'da-result-title';
+    title.textContent = 'Nog niet klaar';
+    const body = document.createElement('p');
+    body.className = 'da-result__notice';
+    body.textContent = text;
+    const actions = document.createElement('div');
+    actions.className = 'da-result__actions';
+    actions.append(button('Oké', 'primary'));
+    dialog.replaceChildren(title, body, actions);
+    if (!dialog.open) dialog.showModal();
+    actions.lastElementChild.focus();
+  };
+
+  return { show, notice, hide: () => dialog.close(), element: dialog };
 }

@@ -92,17 +92,14 @@ function showDropZone(workspace) {
   update();
 }
 
-/**
- * @param {HTMLElement} header Komt bovenaan het palet (de hulpbalk).
- */
-export function createBlockPalette(header) {
+export function createBlockPalette() {
   const element = document.createElement('div');
   element.className = 'da-palette';
   const tabs = document.createElement('div');
   tabs.className = 'da-palette__tabs';
   const list = document.createElement('div');
   list.className = 'da-palette__blocks';
-  element.append(header, tabs, list);
+  element.append(tabs, list);
 
   let workspace = null;
   let categories = [];

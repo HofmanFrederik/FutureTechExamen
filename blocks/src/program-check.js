@@ -59,5 +59,5 @@ export function checkProgram(workspace) {
     if (height <= 0) return message('warning', 'Te laag! Zo bots je op de grond.', block);
   }
   if (height) return message('tip', 'Vergeet niet te landen.');
-  return message('ok', 'Goed zo! Je programma is klaar.');
+  return message('ok', ''); // alles in orde: niets te melden
 }

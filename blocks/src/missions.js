@@ -68,7 +68,7 @@ export const MISSIONS = Object.freeze([
     level: {
       zone: [300, 300],
       items: [
-        { type: 'hoop', x: 100, y: 0, z: 80, rot: 0 },
+        { type: 'hoop', x: 100, y: 0, z: 100, rot: 0 },
         { type: 'finish', x: 200, y: 0, z: 0 },
       ],
     },

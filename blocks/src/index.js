@@ -3,7 +3,7 @@ import * as Blockly from 'blockly';
 import * as nl from 'blockly/msg/nl';
 import { buildToolbox, defineDroneBlocks, TOOLBOX } from './definitions.js';
 import { loadProgram, saveProgram } from './saved-programs.js';
-import { createHelperBar } from './helper-bar.js';
+import { createUndoButton } from './undo-button.js';
 import { createBlockPalette } from './block-palette.js';
 import './theme.css';
 import './blockly.css';
@@ -22,6 +22,8 @@ export { createMissionMap, createMissionBrief } from './mission-map.js';
 export { MAX_COMMANDS, toCommands, countBlocks, countLoops, onCommandsChange } from './program.js';
 export { scoreMission, finishAttempt, resetAttempts } from './stars.js';
 export { createResultCard } from './result-card.js';
+export { checkMission } from './mission-check.js';
+export { checkProgram } from './program-check.js';
 export { toPython, toPythonLines } from './python.js';
 export { createCodePanel } from './code-panel.js';
 
@@ -42,8 +44,8 @@ const palettes = new WeakMap();
  */
 export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   const isPhone = window.matchMedia('(max-width: 600px)').matches;
-  const helper = createHelperBar();
-  const palette = createBlockPalette(helper.element);
+  const undo = createUndoButton();
+  const palette = createBlockPalette();
   const root = document.createElement('div');
   root.className = 'da-editor';
   const host = document.createElement('div');
@@ -59,6 +61,7 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
     move: { scrollbars: true, drag: true, wheel: false },
   });
   new ResizeObserver(() => Blockly.svgResize(workspace)).observe(host);
+  host.append(undo.element);
 
   Blockly.Events.setRecordUndo(false); // het Start-blok kan je niet "ongedaan maken"
   addStartBlock(workspace);
@@ -66,7 +69,7 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   palette.connect(workspace);
   palette.show(toolbox);
   palettes.set(workspace, palette);
-  helper.connect(workspace);
+  undo.connect(workspace);
   // Pas bewaren nadat applyMission() gezegd heeft bij welke missie het programma hoort.
   workspace.addChangeListener((event) => {
     const key = programKeys.get(workspace);
