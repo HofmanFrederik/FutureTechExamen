@@ -68,17 +68,15 @@ function reachableFrom(obstacles) {
 /** Punten die de drone moet kunnen bereiken om dit element te halen. */
 function targets(item) {
   if (item.type === 'coin') return [[item.x, item.y, item.z]];
-  if (item.type === 'hoop') {
+  if (item.type === 'hoop' || item.type === 'finish') {
+    // Voor, in en achter de opening, in de vliegrichting.
     const rad = (item.rot * Math.PI) / 180;
+    const z = item.type === 'hoop' ? item.z : Math.max(MIN_Z, item.lift + item.z); // midden van de ring
     return [-1, 0, 1].map((s) => [
       item.x - s * Math.sin(rad) * APPROACH,
       item.y + s * Math.cos(rad) * APPROACH,
-      item.z,
+      z,
     ]);
-  }
-  if (item.type === 'finish') {
-    const z = Math.max(MIN_Z, item.z / 2);
-    return [-1, 0, 1].map((s) => [item.x, item.y + s * APPROACH, z]);
   }
   return [];
 }

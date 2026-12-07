@@ -38,13 +38,14 @@ export const TYPES = {
   },
   finish: {
     name: 'Finish',
-    rule: 'Vlieg door de boog om te winnen.',
-    defaults: { z: 60 }, // z = grootte (straal) van de boog; ruim boven de opstijghoogte
-    fields: { z: ['Grootte boog', 30, 140, 10] },
+    rule: 'Vlieg door de ring om te winnen.',
+    // z = straal van de ring; lift = hoogte van de onderkant van de ring boven de grond.
+    defaults: { z: 40, rot: 0, lift: 0 },
+    fields: { z: ['Grootte', 20, 70, 5], lift: ['Hoogte', 0, 110, 10] },
   },
 };
 
-/** Halve breedte en diepte van het grondvlak. */
+/** Halve breedte en diepte van het grondvlak, voor het element gedraaid wordt. */
 export function halfSize(item) {
   if (item.type === 'lava') return [item.w / 2, item.h / 2];
   if (item.type === 'wall') return [item.w / 2, 0];
@@ -57,7 +58,14 @@ const snap = (value) => Math.round(value / SNAP) * SNAP;
 
 /** Schuift een element op het raster en volledig binnen de vliegzone. */
 export function fitInZone(item) {
-  const [hx, hy] = halfSize(item);
+  let [hx, hy] = halfSize(item);
+  if (item.type === 'finish') {
+    // De bovenkant van de ring blijft onder de maximale vlieghoogte.
+    item.lift = clamp(item.lift, 0, LIMITS.maxHeightCm - 2 * item.z);
+    // Een gedraaide ring neemt schuin plaats in.
+    const rad = (item.rot * Math.PI) / 180;
+    [hx, hy] = [Math.abs(Math.cos(rad)) * hx, Math.abs(Math.sin(rad)) * hx];
+  }
   item.x = clamp(snap(item.x), Math.min(hx, ZONE[0] / 2), Math.max(ZONE[0] - hx, ZONE[0] / 2));
   item.y = clamp(snap(item.y), Math.min(hy, ZONE[1] / 2), Math.max(ZONE[1] - hy, ZONE[1] / 2));
   return item;
@@ -94,10 +102,11 @@ export function toContract(items) {
     zone: [...ZONE],
     items: items.map((item) => {
       const { type, x, y, z, w, h, rot } = item;
-      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde; hoepel: rot = vliegrichting.
+      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde; hoepel en finish: rot = vliegrichting.
       if (type === 'lava') return { type, x: x - w / 2, y: y - h / 2, w, h };
       if (type === 'wall') return { type, x: x - w / 2, y, w, h };
       if (type === 'hoop') return { type, x, y, z, rot: (rot + 90) % 360 };
+      if (type === 'finish') return { type, x, y, z, rot: (rot + 90) % 360, lift: item.lift };
       return { type, x, y, z };
     }),
   };
@@ -109,7 +118,7 @@ export function droneCount(items) {
   const count = {
     hoop: () => 40,
     coin: () => 1,
-    finish: () => 24,
+    finish: (item) => Math.floor((2 * Math.PI * item.z) / 14), // ring, 14 cm tussen drones
     lava: (item) => row(item.w) * row(item.h),
     wall: (item) => row(item.w) * row(item.h),
   };

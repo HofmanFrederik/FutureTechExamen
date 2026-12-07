@@ -39,9 +39,19 @@
 
     <div id="app">
       <header>
-        <div class="title">
-          <h1>Level bouwen</h1>
-          <span id="connection" class="pill offline">Geen server</span>
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <circle cx="25" cy="7" r="4.5" />
+            <circle cx="7" cy="25" r="4.5" />
+            <circle cx="25" cy="25" r="4.5" />
+            <path d="M10 10l12 12M22 10L10 22" />
+            <rect x="12" y="12" width="8" height="8" rx="2" />
+          </svg>
+          <div class="title">
+            <h1>Level bouwen</h1>
+            <span id="connection" class="pill offline">Geen server</span>
+          </div>
         </div>
         <div class="tools">
           <button id="undo" aria-label="Ongedaan maken" title="Ongedaan maken">
@@ -66,6 +76,10 @@
 
       <main>
         <div class="map-card">
+          <div class="card-head">
+            <h2>Vliegzone</h2>
+            <span>Bovenaanzicht</span>
+          </div>
           <svg id="map" role="img" aria-label="Bovenaanzicht van de vliegzone"></svg>
           <p id="empty" hidden>
             Sleep een onderdeel op de kaart<br />of begin met een <b>voorbeeld</b>.
@@ -74,7 +88,10 @@
 
         <div class="side">
           <section id="palette">
-            <p class="hint">Tik of sleep om toe te voegen</p>
+            <div class="card-head">
+              <h2>Onderdelen</h2>
+              <span class="hint">Tik of sleep naar de kaart</span>
+            </div>
             <div class="palette-grid">
               <button data-add="hoop"></button>
               <button data-add="coin"></button>
@@ -91,7 +108,12 @@
                 <h2 id="inspector-title"></h2>
                 <p id="inspector-rule"></p>
               </div>
-              <button id="done">Klaar</button>
+              <button id="done">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                Klaar
+              </button>
             </div>
             <div class="inspector-body">
               <div class="inspector-controls">
@@ -102,13 +124,17 @@
                   <button id="delete" class="danger">Verwijder</button>
                 </div>
               </div>
-              <svg id="side-view" role="img" aria-label="Zijaanzicht met de hoogte"></svg>
+              <figure class="side-view">
+                <svg id="side-view" role="img" aria-label="Zijaanzicht met de hoogte"></svg>
+                <figcaption>Zijaanzicht</figcaption>
+              </figure>
             </div>
           </section>
 
           <footer>
             <div id="status" role="status"></div>
             <div class="budget">
+              <span class="budget-label">Drones</span>
               <meter id="meter" min="0" max="998" high="850" value="0"></meter>
               <span id="drones"></span>
             </div>

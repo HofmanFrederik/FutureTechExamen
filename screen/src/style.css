@@ -1,14 +1,22 @@
+/* Grote scherm. Kleuren en lettertype komen uit de huisstijl van blocks/ (theme.css, --da-*). */
 * {
   box-sizing: border-box;
+}
+
+:root {
+  --gap: 12px;
+  --radius: 14px;
+  --shadow: 0 4px 16px rgb(29 39 51 / 10%), 0 1px 3px rgb(29 39 51 / 8%);
+  --danger: #d50000;
 }
 
 html,
 body {
   margin: 0;
   height: 100%;
-  font-family: system-ui, sans-serif;
-  background: #0b1020;
-  color: #f2f4f8;
+  font-family: var(--da-font);
+  background: var(--da-surface);
+  color: var(--da-text);
 }
 
 [hidden] {
@@ -17,29 +25,135 @@ body {
 
 body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* Bovenaan de missiekaart, daaronder blokjes links en wereld rechts. */
+button {
+  font: inherit;
+}
+
+/* ---------- Bovenbalk: logo, missies, verbinding ---------- */
+
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--da-border);
+  background: var(--da-bg);
+}
+
+#brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+#brand svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: var(--da-accent-text);
+  stroke-width: 2.2;
+}
+
+#brand rect {
+  fill: var(--da-accent);
+  stroke: none;
+}
+
+#brand strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
 #map {
+  flex: 1;
   min-width: 0;
 }
+
+/* De missiekaart van blocks/ zit in de bovenbalk: eigen rand en wit vlak zijn dan dubbel. */
+#map .da-map {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  scrollbar-width: thin;
+}
+
+/* Kaartjes niet laten krimpen: liever scrollen dan tekst op drie regels. */
+#map .da-map > li {
+  flex: none;
+}
+
+#map .da-map__card {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Verbinding onder het logo, zoals in de gsm-editor. */
+#status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--da-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#status::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--da-success);
+  content: '';
+}
+
+#status.offline {
+  color: #a31515;
+  font-weight: 600;
+}
+
+#status.offline::before {
+  background: var(--danger);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- Blokjes links, wereld rechts ---------- */
 
 #layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
   min-height: 0;
+  padding: var(--gap);
+}
+
+#blockly,
+#stage {
+  min-height: 0;
+  border: 1px solid var(--da-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
 }
 
 #blockly {
-  min-height: 0;
   background: var(--da-bg);
 }
 
 #stage {
   position: relative;
-  overflow: hidden;
+  background: #000;
 }
 
 #world {
@@ -47,112 +161,58 @@ body {
   inset: 0;
 }
 
-/* Opdracht en Python-code zweven linksboven over de wereld. */
-#info {
+/* Zwevende kaartjes boven de wereld. */
+#info,
+#qr,
+#controls {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  width: min(340px, calc(100% - 24px));
-  max-height: calc(100% - 180px);
-  overflow: auto;
-  border-radius: 12px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--radius);
   background: var(--da-bg);
   color: var(--da-text);
+  box-shadow: var(--shadow);
+}
+
+/* Opdracht en Python-code linksboven. */
+#info {
+  top: var(--gap);
+  left: var(--gap);
+  width: min(340px, calc(100% - 200px));
+  max-height: calc(100% - 170px);
+  overflow: auto;
 }
 
 #info > details {
-  padding: 0 16px 12px;
+  margin: 0 16px 16px;
+  border-top: 1px solid var(--da-border);
 }
 
 #info summary {
+  padding: 12px 0 0;
+  color: var(--da-muted);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-/* Testen en vliegen linksonder; rechtsonder blijft vrij voor STOP. */
-#controls {
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: calc(100% - 232px);
+#info summary:hover {
+  color: var(--da-accent-text);
 }
 
-#feedback {
-  flex-basis: 100%;
-  margin: 0;
-  font-weight: 600;
-  text-shadow: 0 1px 4px #000;
+#info details[open] summary {
+  margin-bottom: 10px;
 }
 
-#controls button {
-  padding: 14px 22px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--da-accent);
-  color: var(--da-text);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-#controls button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Verbindingsstatus rechtsboven. */
-#status {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: #fff;
-  color: #1d2733;
-  font-weight: 600;
-  box-shadow: 0 2px 8px #0006;
-}
-
-#status::before {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #2f9e5b;
-  content: '';
-}
-
-#status.offline {
-  background: #c62828;
-  color: #fff;
-}
-
-#status.offline::before {
-  background: #fff;
-}
-
-/* QR-code naar de gsm-editor rechts, onder de status. Klikken = groot voor de jury. */
+/* QR-code naar de gsm-editor rechtsboven. Klikken = groot voor de jury. */
 #qr {
-  position: absolute;
-  top: 60px;
-  right: 12px;
+  top: var(--gap);
+  right: var(--gap);
   width: 150px;
-  padding: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: #fff;
-  color: #1d2733;
-  font: inherit;
+  padding: 10px;
   font-size: 13px;
   text-align: center;
   cursor: zoom-in;
-  box-shadow: 0 2px 8px #0006;
+  transition: transform 0.2s;
 }
 
 #qr canvas {
@@ -162,8 +222,14 @@ body {
 }
 
 #qr p {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+#qr small {
+  color: var(--da-muted);
+  font-size: 11px;
 }
 
 #qr.big {
@@ -171,48 +237,153 @@ body {
   right: 50%;
   z-index: 10;
   width: min(420px, 80%);
+  padding: 20px;
   transform: translate(50%, -50%);
   font-size: 18px;
   cursor: zoom-out;
 }
 
-#warning {
-  position: fixed;
-  right: 16px;
-  bottom: 128px;
-  max-width: 200px; /* smal: mag de melding naast zich niet bedekken */
+#qr.big small {
+  font-size: 14px;
+}
+
+/* ---------- Actiebalk onderaan; rechtsonder blijft vrij voor STOP ---------- */
+
+#controls {
+  bottom: var(--gap);
+  left: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: calc(100% - 220px);
+  padding: 12px;
+}
+
+#feedback {
   margin: 0;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: #fff3cd;
-  color: #5c3c00;
+  padding: 0 4px;
+  font-size: 16px;
   font-weight: 600;
 }
 
-/* Grote rode noodstop rechtsonder. */
+#feedback:empty {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#controls button {
+  padding: 12px 20px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: 10px;
+  background: var(--da-bg);
+  color: var(--da-text);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+#controls button:hover:not(:disabled) {
+  border-color: var(--da-accent);
+}
+
+#controls button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+#controls button.primary {
+  border-color: var(--da-accent);
+  background: var(--da-accent);
+}
+
+#controls button.primary:hover:not(:disabled) {
+  background: #2fb8e8;
+}
+
+#controls button.go {
+  border-color: var(--da-success);
+  background: var(--da-success);
+  color: #fff;
+}
+
+#controls button.go:hover:not(:disabled) {
+  background: #278a4e;
+}
+
+#controls button:disabled {
+  border-color: var(--da-border);
+  background: var(--da-surface);
+  color: var(--da-border-strong);
+  cursor: not-allowed;
+}
+
+/* ---------- Veiligheid ---------- */
+
+#warning {
+  position: fixed;
+  right: 24px;
+  bottom: 136px;
+  z-index: 20;
+  max-width: 220px; /* smal: mag de actiebalk naast zich niet bedekken */
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0d58a;
+  border-left: 4px solid #e0a800;
+  border-radius: 10px;
+  background: #fff8e1;
+  color: #5c3c00;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* Grote rode noodstop rechtsonder, altijd bovenop. */
 #stop {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
   display: grid;
+  gap: 2px;
   min-width: 180px;
-  padding: 18px 28px;
+  padding: 16px 28px;
   border: 4px solid #fff;
-  border-radius: 16px;
-  background: #d50000;
+  border-radius: 18px;
+  background: var(--danger);
   color: #fff;
-  font: inherit;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
+  letter-spacing: 2px;
   cursor: pointer;
-  box-shadow: 0 4px 14px #0008;
+  box-shadow:
+    0 0 0 2px var(--danger),
+    0 8px 24px rgb(213 0 0 / 45%);
+  transition: transform 0.1s;
 }
 
 #stop small {
-  font-size: 14px;
-  font-weight: 500;
+  justify-self: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 20%);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+#stop:hover {
+  background: #e00000;
 }
 
 #stop:active {
   background: #8e0000;
+  transform: scale(0.97);
 }

@@ -36,7 +36,7 @@ In de demo vliegt de Crazyflie dus door een lege ruimte; op het scherm zie je he
 | 🪙 Munt | 1 gouden drone | Verzamelen voor punten |
 | 🔥 Lava | Rode drones laag bij de grond | Raken = mislukt |
 | 🧱 Muur | Raster van drones | Erover, eronder of rond |
-| 🏁 Finish | Boog van drones | Einde van het level |
+| 🏁 Finish | Ring van drones | Einde van het level |
 
 ## Veiligheid 🛑
 - **Noodstop**: STOP-knop op het scherm en de **spatiebalk** laten de drone meteen landen.
@@ -81,10 +81,11 @@ Iedereen werkt met deze formaten. Wijzigingen eerst afspreken in het team.
   { "type": "hoop",   "x": 100, "y": 150, "z": 80, "rot": 90 },
   { "type": "coin",   "x": 200, "y": 50,  "z": 60 },
   { "type": "lava",   "x": 150, "y": 100, "w": 50, "h": 50 },
-  { "type": "finish", "x": 250, "y": 250, "z": 50 }
+  { "type": "finish", "x": 250, "y": 250, "z": 50, "rot": 90, "lift": 0 }
 ]}
 ```
 Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
+Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant van de ring boven de grond (zonder `lift`: 0, de ring staat op de grond). `rot` (hoepel en finish) is de vliegrichting in graden, 0 = +x; zonder `rot` staat de finish op 90.
 
 **Websocket-berichten**
 ```json

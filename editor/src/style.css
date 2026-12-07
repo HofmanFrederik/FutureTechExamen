@@ -1,7 +1,7 @@
 /* Zelfde namen en kleuren als de huisstijl van /blocks (theme.css). */
 :root {
   --da-bg: #ffffff;
-  --da-surface: #f6f8fa;
+  --da-surface: #f4f6f9;
   --da-border: #e3e7eb;
   --da-border-strong: #cdd4db;
   --da-text: #1d2733;
@@ -9,10 +9,13 @@
   --da-accent: #44c8f5;
   --da-accent-soft: #e9f8fe;
   --da-accent-text: #0a7aa8;
+  --da-accent-dark: #08658b;
   --da-success: #2f9e5b;
   --da-danger: #c93c3c;
   --da-warning: #9a5b00;
   --da-radius: 12px;
+  --da-radius-lg: 16px;
+  --da-shadow: 0 1px 2px rgb(29 39 51 / 6%), 0 4px 14px rgb(29 39 51 / 6%);
   --da-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -35,33 +38,51 @@ body {
 
 h1,
 h2,
-p {
+p,
+figure {
   margin: 0;
 }
 
 h1 {
   font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 h2 {
   font-size: 16px;
+  font-weight: 650;
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--da-border);
-  border-radius: var(--da-radius);
+  border: 1px solid var(--da-border-strong);
+  border-radius: 10px;
   background: var(--da-bg);
   color: var(--da-text);
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
 
 button:hover:not(:disabled) {
   border-color: var(--da-accent);
+  background: var(--da-accent-soft);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button:focus-visible {
@@ -70,8 +91,18 @@ button:focus-visible {
 }
 
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
+}
+
+button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 button.primary {
@@ -79,15 +110,28 @@ button.primary {
   background: var(--da-accent-text);
   color: #fff;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 650;
+  box-shadow: 0 2px 8px rgb(10 122 168 / 30%);
+}
+
+button.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--da-accent-dark);
 }
 
 button.primary:disabled {
-  background: var(--da-muted);
+  background: var(--da-border-strong);
+  box-shadow: none;
+  opacity: 1;
 }
 
 button.danger {
   color: var(--da-danger);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--da-danger);
+  background: #fdf0f0;
 }
 
 /* ---------- Opbouw ---------- */
@@ -102,39 +146,65 @@ button.danger {
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--da-border);
-  background: var(--da-bg);
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--da-accent-text);
+  stroke-width: 2.2;
+}
+
+.logo rect {
+  fill: var(--da-accent);
+  stroke: none;
 }
 
 .title {
   display: grid;
   justify-items: start;
-  gap: 2px;
+  gap: 1px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--da-muted);
   font-size: 12px;
 }
 
 .pill::before {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--da-danger);
+  box-shadow: 0 0 0 3px rgb(201 60 60 / 18%);
   content: '';
 }
 
 .pill.online::before {
   background: var(--da-success);
+  box-shadow: 0 0 0 3px rgb(47 158 91 / 18%);
 }
 
 .tools {
@@ -145,20 +215,25 @@ header {
 .tools button {
   display: grid;
   justify-items: center;
+  gap: 2px;
   min-width: 52px;
-  padding: 4px 6px;
+  padding: 4px 8px;
   border-color: transparent;
+  color: var(--da-muted);
   font-size: 11px;
+  font-weight: 500;
+}
+
+.tools button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--da-surface);
+  color: var(--da-text);
 }
 
 .tools svg {
   width: 22px;
   height: 22px;
-  fill: none;
-  stroke: currentColor;
   stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 main {
@@ -173,13 +248,31 @@ main {
 #palette,
 #inspector {
   border: 1px solid var(--da-border);
-  border-radius: var(--da-radius);
+  border-radius: var(--da-radius-lg);
   background: var(--da-bg);
+  box-shadow: var(--da-shadow);
 }
 
 .map-card {
   position: relative;
   padding: 4px;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 4px;
+}
+
+.card-head h2 {
+  font-size: 14px;
+}
+
+.card-head span {
+  color: var(--da-muted);
+  font-size: 12px;
 }
 
 .side {
@@ -358,10 +451,32 @@ main {
   stroke-dasharray: 6 4;
 }
 
-/* Met een geselecteerd element wordt de kaart kleiner, zodat de instellingen passen. */
-#app:has(#inspector:not([hidden])) #map {
-  max-height: 42vh;
-  max-height: 42dvh;
+/* Gsm: met een geselecteerd element wordt de kaart kleiner, zodat de instellingen passen.
+   Enkel onder 900px: op een laptop staan de instellingen ernaast. */
+@media (max-width: 899px) {
+  #app:has(#inspector:not([hidden])) #map {
+    max-height: 42vh;
+    max-height: 42dvh;
+  }
+}
+
+/* Gsm: instellingen compact houden, zodat ze boven de knop onderaan passen. */
+@media (max-width: 899px) {
+  #inspector {
+    padding: 10px;
+  }
+
+  .inspector-head {
+    padding-bottom: 8px;
+  }
+
+  .inspector-body {
+    margin-top: 8px;
+  }
+
+  .side-view figcaption {
+    display: none;
+  }
 }
 
 /* Lage gsm-schermen: kleinere kaart, zodat de onderdelenbalk zichtbaar blijft. */
@@ -379,14 +494,12 @@ main {
 /* ---------- Onderdelenbalk ---------- */
 
 #palette {
-  padding: 8px;
+  padding: 6px 8px 8px;
 }
 
 .hint {
-  margin-bottom: 6px;
   color: var(--da-muted);
   font-size: 12px;
-  text-align: center;
 }
 
 .palette-grid {
@@ -400,10 +513,16 @@ main {
   justify-items: center;
   gap: 2px;
   padding: 8px 0 6px;
+  border-color: var(--da-border);
   background: var(--da-surface);
   font-size: 12px;
   touch-action: none;
   user-select: none;
+  cursor: grab;
+}
+
+.palette-grid button small {
+  display: none;
 }
 
 .icon {
@@ -430,14 +549,25 @@ main {
 /* ---------- Eigenschappen ---------- */
 
 #inspector {
-  padding: 10px;
+  padding: 12px;
 }
 
 .inspector-head {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--da-border);
+}
+
+#inspector-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--da-surface);
 }
 
 #inspector-rule {
@@ -445,18 +575,30 @@ main {
   font-size: 13px;
 }
 
+#done {
+  border-color: transparent;
+  background: var(--da-accent-soft);
+  color: var(--da-accent-text);
+  font-weight: 600;
+}
+
 .inspector-body {
   display: grid;
-  grid-template-columns: 1fr 90px;
-  gap: 12px;
-  margin-top: 8px;
+  grid-template-columns: 1fr 96px;
+  gap: 14px;
+  margin-top: 12px;
 }
 
 .inspector-controls {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+}
+
+#fields {
+  display: grid;
+  gap: 10px;
 }
 
 .field {
@@ -466,18 +608,74 @@ main {
 .field-head {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  margin-bottom: 2px;
+  color: var(--da-muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .field output {
-  font-weight: 600;
+  min-width: 56px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--da-accent-soft);
+  color: var(--da-accent-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Schuifbalk: dikke duim, makkelijk te raken met een vinger. */
 .field input {
   width: 100%;
   height: 28px;
   margin: 0;
-  accent-color: var(--da-accent-text);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.field input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--da-accent-text) var(--fill, 0%),
+    var(--da-border) var(--fill, 0%)
+  );
+}
+
+.field input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--da-border);
+}
+
+.field input::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--da-accent-text);
+}
+
+.field input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--da-accent-text);
+  box-shadow: 0 1px 4px rgb(29 39 51 / 35%);
+  appearance: none;
+}
+
+.field input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--da-accent-text);
+  box-shadow: 0 1px 4px rgb(29 39 51 / 35%);
 }
 
 .actions {
@@ -490,12 +688,27 @@ main {
   padding: 8px 4px;
 }
 
+.side-view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.side-view figcaption {
+  color: var(--da-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
 #side-view {
+  flex: 1;
   width: 100%;
-  height: 100%;
+  min-height: 0;
   max-height: 150px;
-  border-radius: var(--da-radius);
-  background: var(--da-surface);
+  border: 1px solid var(--da-border);
+  border-radius: 10px;
+  background: linear-gradient(#fff, var(--da-surface));
 }
 
 #side-view text {
@@ -552,37 +765,73 @@ footer {
   position: sticky;
   bottom: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin-top: auto;
-  padding: 6px 0 env(safe-area-inset-bottom);
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
   background: var(--da-surface);
 }
 
 #status {
+  position: relative;
   display: grid;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 40px;
+  border: 1px solid;
   border-radius: var(--da-radius);
   font-size: 14px;
+  font-weight: 500;
+}
+
+/* Icoontje links: vinkje of uitroepteken. */
+#status::before {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 #status.ready {
-  background: #e8f6ee;
+  border-color: #c7e8d4;
+  background: #edf8f1;
   color: #1f7a43;
 }
 
+#status.ready::before {
+  background: var(--da-success);
+  content: '✓';
+}
+
 #status.warning {
-  background: #fff4df;
+  border-color: #f3dcae;
+  background: #fff7e8;
   color: var(--da-warning);
 }
 
+#status.warning::before {
+  background: #e08600;
+  content: '!';
+}
+
 #status button {
+  justify-content: flex-start;
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
+  font-weight: inherit;
   text-align: left;
+}
+
+#status button:hover {
+  background: none;
 }
 
 #status .problem:disabled {
@@ -602,29 +851,78 @@ footer {
 .budget {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 0 2px;
   color: var(--da-muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
+.budget-label {
+  font-weight: 600;
+}
+
+/* Dronebudget: eigen balk in plaats van de standaard meter. */
 .budget meter {
   flex: 1;
   height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--da-border);
+  appearance: none;
+}
+
+.budget meter::-webkit-meter-bar {
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--da-border);
+}
+
+.budget meter::-webkit-meter-optimum-value {
+  border-radius: 4px;
+  background: var(--da-accent-text);
+}
+
+.budget meter::-webkit-meter-suboptimum-value {
+  border-radius: 4px;
+  background: #e08600;
+}
+
+.budget meter::-moz-meter-bar {
+  border-radius: 4px;
+  background: var(--da-accent-text);
+}
+
+.budget meter:-moz-meter-sub-optimum::-moz-meter-bar {
+  background: #e08600;
+}
+
+#send {
+  min-height: 52px;
+  border-radius: var(--da-radius);
+}
+
+/* Pijltje achter de tekst (de tekst zelf zet main.js). */
+#send::after {
+  font-size: 18px;
+  content: '→';
 }
 
 /* ---------- Dialogen en meldingen ---------- */
 
 dialog {
-  width: min(92vw, 400px);
-  padding: 18px;
-  border: 0;
-  border-radius: 16px;
+  width: min(92vw, 420px);
+  padding: 22px;
+  border: 1px solid var(--da-border);
+  border-radius: 18px;
   color: var(--da-text);
   box-shadow: 0 12px 40px #0004;
 }
 
 dialog::backdrop {
-  background: #1d273380;
+  background: rgb(29 39 51 / 45%);
+  backdrop-filter: blur(2px);
 }
 
 dialog h2 {
@@ -649,7 +947,9 @@ dialog p {
 
 .example {
   display: grid;
+  justify-items: start;
   gap: 2px;
+  padding: 12px 14px;
   text-align: left;
 }
 
@@ -691,22 +991,32 @@ dialog p {
 /* Laptop of tablet liggend: kaart links, bediening rechts. */
 @media (min-width: 900px) {
   #app {
-    max-width: 1100px;
+    max-width: 1280px;
     height: 100dvh;
+  }
+
+  header {
+    padding: 10px 20px;
   }
 
   main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
     grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
     min-height: 0;
-    padding-bottom: 10px;
+    padding: 16px 20px;
   }
 
   .map-card {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    padding: 8px 12px 12px;
+  }
+
+  .card-head {
+    padding: 4px 4px 8px;
   }
 
   #app #map {
@@ -716,7 +1026,49 @@ dialog p {
   }
 
   .side {
+    gap: 12px;
     min-height: 0;
     overflow: auto;
+  }
+
+  /* Onderdelen als lijst met uitleg: er is plaats genoeg. */
+  #palette {
+    padding: 8px 12px 12px;
+  }
+
+  .palette-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .palette-grid button {
+    grid-template-columns: 40px 1fr;
+    justify-items: start;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 8px 12px;
+    background: var(--da-bg);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .palette-grid .icon {
+    grid-row: span 2;
+    padding: 4px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--da-surface);
+  }
+
+  .palette-grid button small {
+    display: block;
+    color: var(--da-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  footer {
+    padding-bottom: 0;
   }
 }

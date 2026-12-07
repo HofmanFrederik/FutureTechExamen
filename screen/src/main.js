@@ -181,8 +181,8 @@ let droneBattery = null; // % van de drone, null = onbekend
 function showStatus() {
   const battery = droneBattery === null ? '' : ` · 🔋 ${droneBattery}%`;
   $('status').textContent = connected
-    ? `Server verbonden${droneName}${battery}`
-    : 'Geen server · opnieuw verbinden…';
+    ? `Verbonden${droneName}${battery}`
+    : 'Geen server · verbinden…';
 }
 
 // shortcut: de batterij komt uit /api/health (elke 2 s), er is nog geen websocket-bericht voor; vervangen
