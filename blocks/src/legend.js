@@ -15,18 +15,24 @@ const ITEMS = [
 const ALWAYS = ['drone', 'moving', 'spare'];
 
 /**
+ * Een knop "Wat zie je?" die de legende in een popup opent.
+ *
+ * Bewust een `popover` en geen modaal venster: de STOP-knop moet altijd aanklikbaar blijven.
+ *
  * @param {object | undefined} level  Toont alleen wat in dit level staat; zonder level alles.
- * @returns {HTMLDetailsElement}
+ * @returns {HTMLDivElement}
  */
 export function createLegend(level) {
   const present = level && new Set(level.items.map((item) => item.type));
-  const legend = document.createElement('details');
-  legend.className = 'da-legend';
-  // Op een klein scherm dicht: daar is elke regel kostbaar.
-  legend.open = !window.matchMedia('(max-width: 600px)').matches;
 
-  const summary = document.createElement('summary');
-  summary.textContent = 'Wat zie je?';
+  const popup = document.createElement('div');
+  popup.className = 'da-legend__popup';
+  popup.popover = 'auto'; // sluit met Escape of door ernaast te tikken
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-label', 'Wat zie je?');
+
+  const title = document.createElement('h3');
+  title.textContent = 'Wat zie je?';
 
   const list = document.createElement('ul');
   for (const { key, label, colour, shape } of ITEMS) {
@@ -40,6 +46,20 @@ export function createLegend(level) {
     list.append(item);
   }
 
-  legend.append(summary, list);
+  const button = (label, className, action) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = className;
+    el.textContent = label;
+    el.popoverTargetElement = popup;
+    el.popoverTargetAction = action;
+    return el;
+  };
+
+  popup.append(title, list, button('Sluiten', 'da-legend__close', 'hide'));
+
+  const legend = document.createElement('div');
+  legend.className = 'da-legend';
+  legend.append(button('❓ Wat zie je?', 'da-legend__open', 'toggle'), popup);
   return legend;
 }

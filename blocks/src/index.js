@@ -27,6 +27,7 @@ export { checkMission } from './mission-check.js';
 export { checkProgram } from './program-check.js';
 export { toPython, toPythonLines } from './python.js';
 export { createCodePanel } from './code-panel.js';
+export { createLegend } from './legend.js';
 
 Blockly.setLocale(nl);
 defineDroneBlocks();

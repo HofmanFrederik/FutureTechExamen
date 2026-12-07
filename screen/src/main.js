@@ -2,6 +2,7 @@
 import {
   applyMission,
   createCodePanel,
+  createLegend,
   createMissionBrief,
   createMissionMap,
   createResultCard,
@@ -86,6 +87,7 @@ function selectMission(selected) {
   level = mission ? missionLevel(mission) : freeLevel;
   clearTest(world);
   loadLevel(world, level);
+  $('legend').replaceChildren(createLegend(level)); // alleen wat in dit level staat
   say(!mission && !editorLevel ? 'Teken een level op de gsm en verstuur het.' : '');
   render();
 }
