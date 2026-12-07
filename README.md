@@ -13,9 +13,17 @@ Programmeren blijft abstract voor kinderen, en een drone besturen is te moeilijk
 ## Oplossing
 Een webapp waarin **iemand** (leerkracht, ouder, medeleerling, ...) een level tekent op de gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de echte Crazyflie.
 
-## Hoe het werkt
+## Idee en demo
+| | Het level | De drone van de leerling |
+|---|---|---|
+| **Het eindproduct** | Echte drones hangen in de lucht en vormen het level | Echte drone vliegt erdoor |
+| **De demo op de hackathon** | **Gesimuleerd**: het grote scherm toont het level met virtuele drones | Echte Crazyflie |
+
+In de demo vliegt de Crazyflie dus door een lege ruimte; op het scherm zie je hem door het level vliegen.
+
+## Hoe het werkt (demo)
 1. ✏️ **Level bouwen**: de levelbouwer scant een QR-code en sleept op de gsm hoepels, munten, lava, muren en een finish in de vliegzone.
-2. ✨ **De wereld bouwt zichzelf**: 1000 virtuele drones vliegen naar hun plek en vormen het level, zoals een drone-lichtshow.
+2. ✨ **De wereld bouwt zichzelf**: op het grote scherm vliegen 1000 virtuele drones naar hun plek en vormen het level, zoals de echte drones dat in het eindproduct zouden doen.
 3. 🧩 **Programmeren**: de leerling bouwt een route met blokjes. Missies leren stap voor stap volgorde, lussen en variabelen.
 4. 🎲 **1000x test**: 1000 kopieën vliegen de route met realistische drift. Resultaat: bv. "87% haalt de finish".
 5. 🚁 **Echte vlucht**: is de slaagkans hoog genoeg, dan vliegt de Crazyflie. Op het scherm zie je zijn echte positie door de virtuele wereld.
