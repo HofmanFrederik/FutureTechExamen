@@ -1,0 +1,134 @@
+# 🚁 Drone Academy
+
+**Kinderen programmeren een echte drone door een game-wereld gebouwd uit 1000 drones.**
+
+Hackathon MCT Future Technologies 2026, challenge "Smart drones":
+*Make flying a drone smarter, safer or more fun, for someone who is not an expert pilot.*
+
+---
+
+## Probleem
+Programmeren blijft abstract voor kinderen, en een drone besturen is te moeilijk voor wie geen pilot is.
+
+## Oplossing
+Een webapp waarin een **leerkracht** een level tekent op zijn gsm, en een **leerling** met blokjes (zoals Scratch) een route programmeert. De route wordt eerst 1000 keer getest in een simulatie, daarna vliegt de echte Crazyflie.
+
+## Hoe het werkt
+1. ✏️ **Level bouwen**: de leerkracht scant een QR-code en sleept op zijn gsm hoepels, munten, lava, muren en een finish in de vliegzone.
+2. ✨ **De wereld bouwt zichzelf**: 1000 virtuele drones vliegen naar hun plek en vormen het level, zoals een drone-lichtshow.
+3. 🧩 **Programmeren**: de leerling bouwt een route met blokjes. Missies leren stap voor stap volgorde, lussen en variabelen.
+4. 🎲 **1000x test**: 1000 kopieën vliegen de route met realistische drift. Resultaat: bv. "87% haalt de finish".
+5. 🚁 **Echte vlucht**: is de slaagkans hoog genoeg, dan vliegt de Crazyflie. Op het scherm zie je zijn echte positie door de virtuele wereld.
+6. ⭐ **Score**: sterren, munten en een spook-drone van je vorige poging.
+
+### Elementen in de wereld
+| Element | Gemaakt van | Regel |
+|---|---|---|
+| 🟢 Hoepel | ±40 drones in een cirkel | Erdoor vliegen |
+| 🪙 Munt | 1 gouden drone | Verzamelen voor punten |
+| 🔥 Lava | Rode drones laag bij de grond | Raken = mislukt |
+| 🧱 Muur | Raster van drones | Erover, eronder of rond |
+| 🏁 Finish | Boog van drones | Einde van het level |
+
+## Veiligheid 🛑
+- **Noodstop**: STOP-knop op het scherm en de **spatiebalk** laten de drone meteen landen.
+- **Verbindingsverlies**: de drone landt automatisch.
+- **Vliegzone**: elk commando wordt gecontroleerd, nooit hoger dan **1,5 m** en nooit buiten de zone.
+- **Haalbaarheidscheck**: een level wordt eerst virtueel getest voor het gespeeld kan worden.
+- **Batterij eruit** tijdens werken aan de drone.
+
+---
+
+## Architectuur
+```
+Gsm-editor ──┐
+             ├──► Server (FastAPI + websocket) ──► cflib ──► Crazyflie
+Grote scherm ┘          ▲
+(Blockly + Three.js)    └── live positie van de drone
+```
+
+### Mappen
+```
+/server   Python-server, drone-besturing, noodstop     (Jarne)
+/blocks   Blockly-blokken, missies, sterren            (Frederik)
+/world    3D-wereld, zwerm, simulatie, 1000x test      (Elian)
+/editor   Gsm-editor, haalbaarheidscheck               (Tibo)
+/docs     CONTRACT.md, pitch-slides
+```
+
+### Contract (JSON)
+Iedereen werkt met deze formaten. Wijzigingen eerst afspreken in het team.
+
+**Commando's** (blokjes → simulatie + drone)
+```json
+[{ "cmd": "takeoff" }, { "cmd": "up", "cm": 50 }, { "cmd": "forward", "cm": 50 }, { "cmd": "turn", "deg": 90 }, { "cmd": "land" }]
+```
+
+**Level** (editor → wereld)
+```json
+{ "zone": [300, 300], "items": [
+  { "type": "hoop",   "x": 100, "y": 150, "z": 80, "rot": 90 },
+  { "type": "coin",   "x": 200, "y": 50,  "z": 60 },
+  { "type": "lava",   "x": 150, "y": 100, "w": 50, "h": 50 },
+  { "type": "finish", "x": 250, "y": 250, "z": 50 }
+]}
+```
+Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
+
+**Websocket-berichten**
+```json
+{ "type": "run",      "data": [ /* commando's */ ] }
+{ "type": "stop" }
+{ "type": "level",    "data": { /* level */ } }
+{ "type": "position", "data": { "x": 0, "y": 0, "z": 0 } }
+```
+
+---
+
+## Team 👥
+| Wie | Rol | Verantwoordelijk voor | Klaar als... |
+|---|---|---|---|
+| **Jarne** | 🚁 Drone | Python-server, `cflib`, noodstop, auto-land, live positie, nep-drone voor testen | De drone vliegt een vierkant via de server en landt bij STOP |
+| **Frederik** | 🧩 Blokjes | Blockly-blokken, omzetten naar JSON, missies, sterren | Blokjes geven een correcte commandolijst |
+| **Elian** | ✨ 3D-wereld | Three.js-scène, zwerm-animatie, `simulate()`, 1000x test, spook-drone | Een level verschijnt als zwerm en een route vliegt erdoor |
+| **Tibo** | ✏️ Editor + pitch | Gsm-editor (QR, raster, slepen), haalbaarheidscheck, integratie, README, pitch | De leerkracht tekent een level en het verschijnt op het scherm |
+
+## Planning ⏱️
+| Tijd | Wat |
+|---|---|
+| 10u00 | Contract afspreken, repo opzetten, Jarne test meteen de drone |
+| 10u15 tot 12u30 | Iedereen bouwt zijn deel (met nep-drone) |
+| **12u30** | ✅ Checkpoint 1: blokjes → simulatie → echte drone |
+| 13u00 tot 15u00 | Zwerm-wereld, editor, 1000x test, live positie |
+| **15u00** | ✅ Checkpoint 2: alles samen, wat niet werkt wordt geschrapt |
+| 15u00 tot 16u45 | Bugs fixen, pitch oefenen |
+| **17u15** | Deadline repo + slides, pitch en live demo |
+
+**Afspraken**
+- Elk uur 2 minuten samen: wat werkt, wat blokkeert.
+- Push vaak, elk in zijn eigen map.
+- Werkt de drone om 12u30 nog niet? Dan helpt iemand Jarne, en leunt de demo meer op de simulatie.
+
+---
+
+## Installatie
+> Wordt aangevuld tijdens de hackathon.
+
+```bash
+# Server
+cd server
+pip install -r requirements.txt
+python main.py
+
+# Frontend (blocks, world, editor)
+npm install
+npm run dev
+```
+
+**Nodig**: Crazyflie 2.1, Crazyradio, (Flow deck voor positie), Python 3.10+, Node 20+.
+
+## Tech stack
+Blockly · Three.js · FastAPI · WebSockets · cflib (Bitcraze)
+
+---
+*Gebouwd met vibecoding (Claude) tijdens de MCT Future Technologies hackathon 2026.*
