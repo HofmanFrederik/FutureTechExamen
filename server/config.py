@@ -27,3 +27,4 @@ RESERVE_BATTERY_PCT = 20  # pas vertrekken als batterij ≥ nodig voor het progr
 CHARGE_MIN = 40  # opladen van 0 naar 100 %
 CHARGE_SPEEDUP = 10  # nep-drone laadt zoveel keer sneller op
 FAKE_BATTERY_PCT = float(os.getenv("FAKE_BATTERY_PCT", "100"))  # lager zetten om te testen
+FLEET_MAX = 2000  # zoveel drones accepteert een `fleet`-bericht maximaal (de zwerm heeft er 1000)

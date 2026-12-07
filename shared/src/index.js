@@ -29,6 +29,7 @@ export const MESSAGE_TYPES = Object.freeze({
   stop: 'stop',
   level: 'level',
   position: 'position',
+  fleet: 'fleet', // scherm → server: batterij van de zwerm, enkel voor het dashboard
 });
 
 /** Maakt een websocket-bericht volgens het contract. */

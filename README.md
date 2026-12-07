@@ -93,7 +93,9 @@ Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant 
 { "type": "stop" }
 { "type": "level",    "data": { /* level */ } }
 { "type": "position", "data": { "x": 0, "y": 0, "z": 0 } }
+{ "type": "fleet",    "data": { "battery": [87, 64, /* % per drone van de zwerm */], "active": [3, 17] } }
 ```
+`fleet` gaat van het grote scherm naar de server (enkel voor het dashboard): `battery` = percentage per drone, `active` = nummers van de drones die in het level hangen.
 
 ---
 

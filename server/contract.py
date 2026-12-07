@@ -15,4 +15,4 @@ COMMANDS: dict[str, list[str]] = {
     "turn": ["deg"],
 }
 
-MESSAGE_TYPES = ("run", "stop", "level", "position")
+MESSAGE_TYPES = ("run", "stop", "level", "position", "fleet")

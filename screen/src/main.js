@@ -17,6 +17,7 @@ import {
   loadLevel,
   runCommands,
   runTest,
+  fleetStatus,
   setDroneBattery,
   setDronePosition,
   simulate,
@@ -30,6 +31,7 @@ import { createEditorQr } from './qr.js';
 const TEST_SPEEDUP = 3; // de testvlucht op het scherm gaat sneller dan echt
 const STOP_LANDING_MS = 3000;
 const BATTERY_POLL_MS = 2000;
+const FLEET_SEND_MS = 2000;
 const DRONES = { fake: 'nep-drone', real: 'echte drone' };
 const PROBLEMS = {
   lava: 'Je raakt de lava.',
@@ -197,6 +199,8 @@ setInterval(async () => {
   setDroneBattery(world, droneBattery);
   showStatus();
 }, BATTERY_POLL_MS);
+
+setInterval(() => connection.sendFleet(fleetStatus(world)), FLEET_SEND_MS); // voor het dashboard
 
 const connection = createConnection({
   onMessage(type, data) {
