@@ -19,8 +19,14 @@ export function createSwarm(scene) {
   const tgt = new Float32Array(n * 3);
   const delay = new Float32Array(n); // seconds before drone i starts flying
   const moving = new Set();
+  const rest = new Array(n).fill(0xffffff); // colour a drone shows when it hangs still
+  const lit = new Uint8Array(n); // 1 = shows the moving colour right now
   const m = new THREE.Matrix4();
   const color = new THREE.Color();
+  const paint = (i, hex) => {
+    mesh.setColorAt(i, color.setHex(hex));
+    mesh.instanceColor.needsUpdate = true;
+  };
   const swarm = {
     mesh,
     setPosition(i, p, yaw = 0) {
@@ -30,9 +36,10 @@ export function createSwarm(scene) {
       mesh.setMatrixAt(i, m);
       mesh.instanceMatrix.needsUpdate = true;
     },
+    // A drone shows this colour while it hangs still; while it flies it is orange (watch out).
     setColor(i, hex) {
-      mesh.setColorAt(i, color.setHex(hex));
-      mesh.instanceColor.needsUpdate = true;
+      rest[i] = hex;
+      if (!lit[i]) paint(i, hex);
     },
     setState(i, state) {
       swarm.setColor(i, SWARM.stateColors[state]);
@@ -52,6 +59,10 @@ export function createSwarm(scene) {
           delay[i] -= dtS;
           continue;
         }
+        if (!lit[i]) {
+          lit[i] = 1;
+          paint(i, SWARM.movingColor);
+        }
         const o = i * 3;
         const dx = tgt[o] - cur[o];
         const dy = tgt[o + 1] - cur[o + 1];
@@ -68,7 +79,11 @@ export function createSwarm(scene) {
           y: cur[o + 1] + dy * k,
           z: cur[o + 2] + dz * k,
         });
-        if (k === 1) moving.delete(i);
+        if (k === 1) {
+          moving.delete(i);
+          lit[i] = 0;
+          paint(i, rest[i]);
+        }
       }
     },
   };
@@ -91,6 +106,14 @@ export function createSwarm(scene) {
   };
 
   // self-test: a drone reaches its target
+  swarm.setColor(0, 0x112233);
+  swarm.flyTo(0, { x: 10, y: 0, z: 0 });
+  swarm.update(0.01);
+  mesh.getColorAt(0, color);
+  console.assert(color.getHex() === SWARM.movingColor, 'a flying drone is orange');
+  for (let k = 0; k < 100; k++) swarm.update(0.1);
+  mesh.getColorAt(0, color);
+  console.assert(color.getHex() === 0x112233, 'a drone that hangs still shows its own colour');
   swarm.setPosition(0, { x: 0, y: 0, z: 0 });
   swarm.flyTo(0, { x: 60, y: 0, z: 0 });
   for (let k = 0; k < 100; k++) swarm.update(0.1);
