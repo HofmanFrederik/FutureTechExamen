@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { DRONE, GHOST } from './config/drone.js';
+import { GHOST } from './config/drone.js';
 import { toThree } from './coords.js';
+import { createDroneModel } from './droneModel.js';
 import { pathAt } from './pathAt.js';
 import { createTrail } from './trail.js';
 
@@ -8,8 +9,9 @@ import { createTrail } from './trail.js';
 // Its own mesh, because the swarm's shared material would make every drone see-through.
 export function createGhost(scene) {
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(DRONE.size.x, DRONE.size.y, DRONE.size.z),
+    createDroneModel(),
     new THREE.MeshStandardMaterial({
+      vertexColors: true,
       color: GHOST.color,
       transparent: true,
       opacity: GHOST.opacity,
