@@ -10,19 +10,51 @@ export function createSwarm(scene) {
   mesh.frustumCulled = false;
   scene.add(mesh);
 
+  // Current and target position per drone (contract coords, cm). Drones without a target stay put.
+  const cur = new Float32Array(n * 3);
+  const tgt = new Float32Array(n * 3);
+  const moving = new Set();
   const m = new THREE.Matrix4();
   const color = new THREE.Color();
   const swarm = {
     mesh,
     setPosition(i, p, yaw = 0) {
+      cur.set([p.x, p.y, p.z ?? 0], i * 3);
       const t = toThree(p);
       m.makeRotationY(THREE.MathUtils.degToRad(yaw)).setPosition(t.x, t.y, t.z);
       mesh.setMatrixAt(i, m);
       mesh.instanceMatrix.needsUpdate = true;
     },
-    setState(i, state) {
-      mesh.setColorAt(i, color.setHex(SWARM.stateColors[state]));
+    setColor(i, hex) {
+      mesh.setColorAt(i, color.setHex(hex));
       mesh.instanceColor.needsUpdate = true;
+    },
+    setState(i, state) {
+      swarm.setColor(i, SWARM.stateColors[state]);
+    },
+    // Send drone i to p; it flies straight there in update().
+    flyTo(i, p) {
+      tgt.set([p.x, p.y, p.z ?? 0], i * 3);
+      moving.add(i);
+    },
+    isSettled: () => moving.size === 0,
+    // Move every flying drone towards its target at SWARM.buildSpeedCmS. Only matrices are touched.
+    update(dtS) {
+      const step = SWARM.buildSpeedCmS * dtS;
+      for (const i of moving) {
+        const o = i * 3;
+        const dx = tgt[o] - cur[o];
+        const dy = tgt[o + 1] - cur[o + 1];
+        const dz = tgt[o + 2] - cur[o + 2];
+        const dist = Math.hypot(dx, dy, dz);
+        const k = dist <= step ? 1 : step / dist;
+        swarm.setPosition(i, {
+          x: cur[o] + dx * k,
+          y: cur[o + 1] + dy * k,
+          z: cur[o + 2] + dz * k,
+        });
+        if (k === 1) moving.delete(i);
+      }
     },
   };
 
@@ -43,6 +75,12 @@ export function createSwarm(scene) {
       swarm.setState(i, 'charging');
     }
   };
+
+  // self-test: a drone reaches its target
+  swarm.setPosition(0, { x: 0, y: 0, z: 0 });
+  swarm.flyTo(0, { x: 60, y: 0, z: 0 });
+  for (let k = 0; k < 100; k++) swarm.update(0.1);
+  console.assert(cur[0] === 60 && swarm.isSettled(), 'drone arrives at target');
 
   const keys = new Set(
     Array.from({ length: n }, (_, i) => JSON.stringify(swarm.rackSlot(i, 0, 0))),
