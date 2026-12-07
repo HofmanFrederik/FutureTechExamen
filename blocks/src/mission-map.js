@@ -1,7 +1,6 @@
 // Levelkaart en missie-uitleg (issue #11). Gewone DOM, geen framework.
 import { isUnlocked, loadProgress, MISSIONS } from './missions.js';
 import { createChallenge } from './challenge.js';
-import { createLegend } from './legend.js';
 import './mission-map.css';
 
 const starsText = (count) => '★'.repeat(count) + '☆'.repeat(3 - count);
@@ -150,7 +149,7 @@ export function createMissionBrief(container) {
       title.textContent = 'Vrij spel';
       const goal = document.createElement('p');
       goal.textContent = 'Alle blokjes zijn beschikbaar. Bouw wat je wil!';
-      box.replaceChildren(title, goal, createLegend());
+      box.replaceChildren(title, goal);
       return;
     }
     const index = MISSIONS.indexOf(mission) + 1;
@@ -165,7 +164,7 @@ export function createMissionBrief(container) {
     const hintText = document.createElement('p');
     hintText.textContent = mission.hint;
     hint.append(summary, hintText);
-    box.replaceChildren(title, goal, hint, createLegend(mission.level));
+    box.replaceChildren(title, goal, hint);
   };
 
   show(null);

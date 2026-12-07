@@ -1,16 +1,51 @@
-/* Legende: de kleurtjes staan op een donker vlakje, net als in de 3D-wereld. */
+/* Legende: een knop met een popup. De kleurtjes staan op een donker vlakje, net als in de 3D-wereld. */
 
-.da-brief .da-legend {
-  margin-top: 8px;
+.da-legend__open,
+.da-legend__close {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius);
+  background: var(--da-bg);
+  color: var(--da-accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.da-legend__open:hover,
+.da-legend__close:hover {
+  border-color: var(--da-accent);
+}
+
+.da-legend__popup {
+  width: min(340px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius);
+  background: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font);
+  box-shadow: 0 12px 40px rgb(29 39 51 / 25%);
+}
+
+.da-legend__popup h3 {
+  margin: 0 0 14px;
+  font-size: 18px;
 }
 
 .da-legend ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin: 0 0 10px;
+  gap: 10px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
+}
+
+.da-legend__close {
+  width: 100%;
 }
 
 .da-legend li {

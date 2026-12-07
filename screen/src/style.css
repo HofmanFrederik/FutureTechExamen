@@ -161,6 +161,13 @@ button {
   inset: 0;
 }
 
+/* "Wat zie je?"-knop op de simulatie, boven de STOP-knop. */
+#legend {
+  position: absolute;
+  right: var(--gap);
+  bottom: 140px;
+}
+
 /* Zwevende kaartjes boven de wereld. */
 #info,
 #qr,
@@ -386,4 +393,122 @@ button {
 #stop:active {
   background: #8e0000;
   transform: scale(0.97);
+}
+
+/* ---------- Gsm: alles onder elkaar, niets over elkaar ---------- */
+
+@media (max-width: 760px) {
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    display: block;
+    padding-bottom: 84px; /* plaats voor de vaste STOP-balk */
+  }
+
+  #topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 10px 12px 0;
+  }
+
+  #map .da-map {
+    padding-block: 8px;
+  }
+
+  #layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Volgorde: opdracht, blokjes bouwen, simulatie, knoppen. display: contents haalt het
+     vak rond de wereld weg, zodat de blokjes ertussen kunnen. */
+  #stage {
+    display: contents;
+  }
+
+  #info {
+    order: 1;
+  }
+
+  #blockly {
+    order: 2;
+  }
+
+  #world {
+    order: 3;
+  }
+
+  #controls {
+    order: 4;
+  }
+
+  #info,
+  #controls {
+    position: static;
+  }
+
+  #info {
+    flex: none;
+    width: auto;
+    max-height: none;
+  }
+
+  /* De wereld staat vlak boven de knoppen, zo zie je de testvlucht. */
+  #world {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 300px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #000;
+  }
+
+  #controls {
+    max-width: none;
+  }
+
+  #legend {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+  }
+
+  .buttons > button {
+    flex: 1 1 auto;
+  }
+
+  /* Je zit al op een gsm: een QR-code scannen kan niet. */
+  #qr {
+    display: none;
+  }
+
+  /* Zo hoog dat de blokjesknoppen meteen boven de STOP-balk zichtbaar zijn. */
+  #blockly {
+    flex: none;
+    height: max(340px, calc(100dvh - 450px));
+  }
+
+  #stop {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    padding: 12px;
+    font-size: 24px;
+  }
+
+  #stop small {
+    display: none; /* een gsm heeft geen spatiebalk */
+  }
+
+  #warning {
+    right: 12px;
+    bottom: 90px;
+    left: 12px;
+    max-width: none;
+  }
 }
