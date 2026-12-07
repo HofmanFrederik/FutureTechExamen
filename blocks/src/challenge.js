@@ -2,6 +2,7 @@
 //
 // Anders dan een missie staat dit level al in zonecoördinaten (zoals de editor het verstuurt)
 // en win je door de finishboog te vliegen, niet door erop te landen.
+import { STAR_RULES } from '@drone-academy/shared';
 import { CATEGORIES } from './definitions.js';
 
 const count = (level, type) => level.items.filter((item) => item.type === type).length;
@@ -13,13 +14,32 @@ function levelCode(level) {
   return (hash >>> 0).toString(36);
 }
 
-/** Opdracht in kindertaal, alleen over wat echt in het level staat. */
+// Ster 2 en 3 zonder eigen keuze in de editor: alle hoepels en alle munten.
+const DEFAULT_STARS = [{ rule: 'hoops' }, { rule: 'coins' }];
+
+/** Kies 2 regels uit het level (`stars`); onbekende regels vallen terug op de standaard. */
+function starRules(level) {
+  return DEFAULT_STARS.map((fallback, i) => {
+    const rule = level.stars?.[i];
+    const valid =
+      STAR_RULES.includes(rule?.rule) && (rule.rule !== 'blocks' || Number.isFinite(rule.max));
+    return valid ? rule : fallback;
+  });
+}
+
+/** Tekst van een sterregel, zonder tussenstand. */
+function ruleText({ rule, max }) {
+  if (rule === 'hoops') return 'door alle hoepels';
+  if (rule === 'coins') return 'langs alle munten';
+  if (rule === 'blocks') return `met maximaal ${max} blokjes`;
+  return 'met een herhaal-blok';
+}
+
+/** Opdracht in kindertaal: de uitleg van de maker, daarna hoe je de sterren haalt. */
 function goal(level) {
-  const extra = [];
-  if (count(level, 'hoop')) extra.push('door alle hoepels');
-  if (count(level, 'coin')) extra.push('langs alle munten');
-  const via = extra.length ? ` Ga ook ${extra.join(' en ')} voor 3 sterren.` : '';
-  return `Vlieg door de finishboog.${via}`;
+  const stars = starRules(level).map((rule, i) => `★${i + 2} ${ruleText(rule)}`);
+  const own = level.info?.trim() ? `${level.info.trim()} ` : '';
+  return `${own}Vlieg door de finishboog (★1). ${stars.join(', ')}.`;
 }
 
 /**
@@ -30,10 +50,10 @@ export function createChallenge(level) {
   return {
     id: `uitdaging-${levelCode(level)}`,
     challenge: true,
-    title: 'Uitdaging',
+    title: level.name?.trim() || 'Uitdaging',
     goal: goal(level),
     hint: 'Test je vlucht en kijk in de 3D-wereld waar het misloopt.',
-    learns: 'Nieuw level',
+    learns: level.name?.trim() ? 'Uitdaging' : 'Nieuw level',
     categories: Object.keys(CATEGORIES),
     check: { finish: true, hoops: 'all', coins: 'all' },
     stars: {},
@@ -45,8 +65,9 @@ export function createChallenge(level) {
  * De 3 sterren van een uitdaging. Pure functie.
  * @param {{ level: object }} challenge
  * @param {{ result: string, hoops: number, coins: number }} outcome  Uit de simulatie van world/.
+ * @param {{ blocks: number, loops: number }} [program]  Blokjes en herhaal-blokken van het programma.
  */
-export function scoreChallenge({ level }, outcome) {
+export function scoreChallenge({ level }, outcome, program = { blocks: 0, loops: 0 }) {
   const success = outcome.result === 'finish';
   const part = (type, label, none) => {
     const total = count(level, type);
@@ -56,11 +77,18 @@ export function scoreChallenge({ level }, outcome) {
       met: outcome[`${type}s`] >= total,
     };
   };
-  const criteria = [
-    { label: 'Finish gehaald', met: success },
-    part('hoop', 'Door alle hoepels', 'Geen hoepels in dit level'),
-    part('coin', 'Alle munten', 'Geen munten in dit level'),
-  ];
-  const stars = success ? criteria.filter((criterion) => criterion.met).length : 0;
+  const criterion = ({ rule, max }) => {
+    if (rule === 'hoops') return part('hoop', 'Door alle hoepels', 'Geen hoepels in dit level');
+    if (rule === 'coins') return part('coin', 'Alle munten', 'Geen munten in dit level');
+    if (rule === 'blocks') {
+      return {
+        label: `Met maximaal ${max} blokjes (jij: ${program.blocks})`,
+        met: program.blocks <= max,
+      };
+    }
+    return { label: 'Met een herhaal-blok', met: program.loops > 0 };
+  };
+  const criteria = [{ label: 'Finish gehaald', met: success }, ...starRules(level).map(criterion)];
+  const stars = success ? criteria.filter((c) => c.met).length : 0;
   return { stars, success, criteria };
 }

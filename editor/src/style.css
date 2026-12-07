@@ -1002,6 +1002,72 @@ dialog p {
   font-size: 13px;
 }
 
+.info-form {
+  display: grid;
+  gap: 12px;
+}
+
+.info-field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.info-field input,
+.info-field textarea,
+.star-row select,
+.star-row input {
+  padding: 8px 10px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: var(--da-radius);
+  font: inherit;
+  font-weight: 400;
+}
+
+.info-field textarea {
+  resize: vertical;
+}
+
+.info-stars {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius);
+}
+
+.info-stars legend {
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.star-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--da-text);
+  font-size: 14px;
+}
+
+.star-row b {
+  color: #d99a06;
+}
+
+.star-row select {
+  flex: 1;
+}
+
+.star-row input {
+  width: 64px;
+}
+
+.star-warning {
+  color: var(--da-warning);
+  font-size: 13px;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;

@@ -5,9 +5,15 @@ import {
   droneCount,
   EXAMPLES,
   fitInZone,
+  INFO_LENGTH,
+  MAX_BLOCKS,
   MAX_DRONES,
+  NAME_LENGTH,
+  newInfo,
   newItem,
+  parseInfo,
   parseItems,
+  STAR_OPTIONS,
   toContract,
   TYPES,
   withStart,
@@ -20,12 +26,14 @@ import { drawSideView } from './side-view.js';
 const STORAGE_KEY = 'drone-academy-items';
 const HELP_KEY = 'drone-academy-help-seen';
 const VIEW_KEY = 'drone-academy-view';
+const INFO_KEY = 'drone-academy-info';
 
 const $ = (id) => document.getElementById(id);
 const create = (tag, properties = {}) => Object.assign(document.createElement(tag), properties);
 const icon = (type) => `<svg class="icon" aria-hidden="true"><use href="#i-${type}"/></svg>`;
 
 let items = parseItems(localStorage.getItem(STORAGE_KEY));
+let info = parseInfo(localStorage.getItem(INFO_KEY)); // naam, uitleg en sterregels
 let selected = null;
 let problems = [];
 const history = []; // vorige toestanden, voor "ongedaan maken"
@@ -138,9 +146,10 @@ function rotate() {
   render();
 }
 
-function replaceLevel(next, message) {
+function replaceLevel(next, message, nextInfo = newInfo()) {
   remember();
   items = withStart(next.map((item) => ({ ...item })));
+  setInfo(nextInfo);
   select(null);
   toast(message);
 }
@@ -221,7 +230,7 @@ function setView(next) {
 
 function renderFooter() {
   const connected = connection.connected();
-  const level = JSON.stringify(toContract(items));
+  const level = JSON.stringify(toContract(items, info));
   const isSent = sent === level;
 
   $('connection').className = connected ? 'pill online' : 'pill offline';
@@ -271,6 +280,67 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
 }
+
+// ---------- Naam, uitleg en sterren ----------
+
+function setInfo(next) {
+  info = next;
+  localStorage.setItem(INFO_KEY, JSON.stringify(info));
+  renderFooter();
+}
+
+/** Waarschuwt als een sterregel niet past bij wat er in het level staat. */
+function starWarning({ rule }) {
+  const has = (type) => items.some((item) => item.type === type);
+  if (rule === 'hoops' && !has('hoop')) return 'Er staat nog geen hoepel in je level.';
+  if (rule === 'coins' && !has('coin')) return 'Er staat nog geen munt in je level.';
+  return '';
+}
+
+function starRow(row) {
+  const star = info.stars[row.dataset.star];
+  const select = create('select', {
+    'aria-label': `Regel voor ster ${Number(row.dataset.star) + 2}`,
+  });
+  for (const [rule, label] of Object.entries(STAR_OPTIONS)) {
+    select.append(create('option', { value: rule, textContent: label }));
+  }
+  select.value = star.rule;
+  const [min, max] = MAX_BLOCKS;
+  const blocks = create('input', { type: 'number', min, max, value: star.max });
+  blocks.hidden = star.rule !== 'blocks';
+  blocks.setAttribute('aria-label', 'Aantal blokjes');
+  const warning = create('small', { className: 'star-warning', textContent: starWarning(star) });
+
+  select.addEventListener('change', () => {
+    star.rule = select.value;
+    setInfo(info);
+    renderInfo();
+  });
+  blocks.addEventListener('change', () => {
+    star.max = Math.min(max, Math.max(min, Math.round(Number(blocks.value)) || star.max));
+    blocks.value = star.max;
+    setInfo(info);
+  });
+  row.replaceChildren(row.firstElementChild, select, blocks);
+  if (warning.textContent) row.after(warning);
+}
+
+function renderInfo() {
+  $('info-name').value = info.name;
+  $('info-text').value = info.info;
+  document.querySelectorAll('.star-warning').forEach((warning) => warning.remove());
+  document.querySelectorAll('[data-star]').forEach(starRow);
+}
+
+$('info-name').maxLength = NAME_LENGTH;
+$('info-text').maxLength = INFO_LENGTH;
+$('info-name').addEventListener('input', () => setInfo({ ...info, name: $('info-name').value }));
+$('info-text').addEventListener('input', () => setInfo({ ...info, info: $('info-text').value }));
+$('open-info').addEventListener('click', () => {
+  renderInfo();
+  $('level-info').showModal();
+});
 
 // ---------- Knoppen ----------
 
@@ -327,7 +397,11 @@ for (const example of EXAMPLES) {
   );
   button.addEventListener('click', () => {
     $('examples').close();
-    replaceLevel(example.items, `Voorbeeld "${example.name}" geladen`);
+    replaceLevel(example.items, `Voorbeeld "${example.name}" geladen`, {
+      ...newInfo(),
+      name: example.name,
+      info: example.text,
+    });
   });
   $('example-list').append(button);
 }
@@ -347,7 +421,7 @@ $('send').addEventListener('click', () => {
   if (checkLevel(items).length) return;
   sent = null;
   sendFailed = false;
-  connection.send(toContract(items));
+  connection.send(toContract(items, info));
 });
 document.querySelectorAll('[data-view]').forEach((button) => {
   button.addEventListener('click', () => setView(button.dataset.view));

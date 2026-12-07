@@ -23,6 +23,9 @@ export const COMMANDS = Object.freeze({
 /** Soorten elementen in een level. */
 export const ITEM_TYPES = Object.freeze(['hoop', 'coin', 'lava', 'wall', 'finish']);
 
+/** Regels voor ster 2 en 3 van een eigen level (`stars` in het level). Ster 1 = finish gehaald. */
+export const STAR_RULES = Object.freeze(['hoops', 'coins', 'blocks', 'loop']);
+
 /** Websocket-berichttypes. */
 export const MESSAGE_TYPES = Object.freeze({
   run: 'run',

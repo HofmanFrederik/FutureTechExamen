@@ -63,6 +63,12 @@
             <svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6" /></svg>
             <span>Terug</span>
           </button>
+          <button id="open-info">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
+            </svg>
+            <span>Naam &amp; sterren</span>
+          </button>
           <button id="open-examples">
             <svg viewBox="0 0 24 24">
               <path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z" />
@@ -161,6 +167,33 @@
       <form method="dialog" class="dialog-actions">
         <button type="button" id="clear" class="danger">Leeg level</button>
         <button>Sluiten</button>
+      </form>
+    </dialog>
+
+    <dialog id="level-info">
+      <h2>Over je level</h2>
+      <form method="dialog" class="info-form">
+        <label class="info-field">
+          <span>Naam</span>
+          <input id="info-name" type="text" placeholder="Bv. Rond de muur" autocomplete="off" />
+        </label>
+        <label class="info-field">
+          <span>Uitleg voor de speler</span>
+          <textarea
+            id="info-text"
+            rows="3"
+            placeholder="Bv. Vlieg rond de muur, niet eroverheen."
+          ></textarea>
+        </label>
+        <fieldset class="info-stars">
+          <legend>Zo haal je de sterren</legend>
+          <p class="star-row"><b>★1</b> Door de finish vliegen</p>
+          <div class="star-row" data-star="0"><b>★2</b></div>
+          <div class="star-row" data-star="1"><b>★3</b></div>
+        </fieldset>
+        <div class="dialog-actions">
+          <button class="primary">Klaar</button>
+        </div>
       </form>
     </dialog>
 
