@@ -41,7 +41,6 @@
 .da-map__card.is-selected {
   border-color: var(--da-accent);
   background: var(--da-accent-soft);
-  box-shadow: inset 3px 0 0 var(--da-accent);
 }
 
 .da-map__card:disabled {

@@ -33,7 +33,8 @@ export function createResultCard({ onRetry, onNext } = {}) {
   const show = (score, mission, { hasNext = false, reason = '' } = {}) => {
     const title = document.createElement('h2');
     title.id = 'da-result-title';
-    title.textContent = score.success ? 'Missie gelukt!' : 'Nog niet gelukt';
+    const won = mission.challenge ? 'Uitdaging gelukt!' : 'Missie gelukt!';
+    title.textContent = score.success ? won : 'Nog niet gelukt';
 
     const subtitle = document.createElement('p');
     subtitle.className = 'da-result__subtitle';
@@ -76,7 +77,9 @@ export function createResultCard({ onRetry, onNext } = {}) {
     const actions = document.createElement('div');
     actions.className = 'da-result__actions';
     actions.append(button('Opnieuw', 'secondary', onRetry));
-    if (score.success && hasNext) actions.append(button('Volgende missie', 'primary', onNext));
+    // Na een uitdaging is er geen "volgende missie".
+    if (score.success && hasNext && !mission.challenge)
+      actions.append(button('Volgende missie', 'primary', onNext));
     if (!score.success) actions.lastElementChild.className += ' da-result__button--primary';
 
     dialog.replaceChildren(title, subtitle, stars, list, tip, actions);
