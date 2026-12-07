@@ -23,6 +23,10 @@ class FakeDrone:
 
         return {"x": cm(self.x), "y": cm(self.y), "z": cm(self.z)}
 
+    @property
+    def flying(self) -> bool:
+        return self.z > 0
+
     async def connect(self) -> None:
         print("🧪 Nep-drone klaar")
 

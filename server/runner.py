@@ -1,6 +1,7 @@
 """Speelt een commandolijst (zie contract) af op de drone, één commando na het andere."""
 
 import asyncio
+from contextlib import suppress
 
 import config
 
@@ -29,7 +30,7 @@ async def execute(drone, command: dict) -> None:
 
 
 class Runner:
-    """Houdt bij welk programma er loopt, zodat we het later kunnen onderbreken (noodstop)."""
+    """Houdt bij welk programma er loopt, zodat de noodstop het kan onderbreken."""
 
     def __init__(self, drone) -> None:
         self.drone = drone
@@ -42,9 +43,24 @@ class Runner:
     def start(self, commands: list[dict]) -> None:
         self.task = asyncio.create_task(self._run(commands))
 
+    async def stop(self) -> None:
+        """Noodstop: het lopende programma meteen onderbreken en landen."""
+        if self.busy:
+            self.task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self.task
+        if self.drone.flying:
+            print("🛬 Noodlanding")
+            # Ook als taak, zodat "busy" True blijft en er geen nieuwe run tussenkomt.
+            self.task = asyncio.create_task(self.drone.emergency_land())
+
     async def _run(self, commands: list[dict]) -> None:
         print(f"▶ Start programma ({len(commands)} commando's)")
-        for command in commands:
-            print(f"  → {command}")
-            await execute(self.drone, command)
+        try:
+            for command in commands:
+                print(f"  → {command}")
+                await execute(self.drone, command)
+        except asyncio.CancelledError:
+            print("⛔ Programma onderbroken")
+            raise
         print("✅ Programma klaar")
