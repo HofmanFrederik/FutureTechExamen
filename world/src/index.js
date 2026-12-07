@@ -13,6 +13,7 @@ import { createGhost } from './ghost.js';
 import { createFleet } from './fleet.js';
 import { createBackdrop } from './backdrop.js';
 import { createCollector } from './collect.js';
+import { createLavaBubbles } from './lavaBubbles.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
@@ -66,6 +67,7 @@ export function createWorld(container) {
     ghost.update(dt);
     fleet.update(dt);
     world.collector.update();
+    world.bubbles.update(dt);
     swarm.update(dt);
     renderer.render(scene, camera);
   });
@@ -87,6 +89,7 @@ export function createWorld(container) {
     level: { items: [] },
   };
   world.collector = createCollector(world);
+  world.bubbles = createLavaBubbles(world);
   return world;
 }
 

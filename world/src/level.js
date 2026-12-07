@@ -26,7 +26,13 @@ export function levelTargets(level) {
     } else if (it.type === 'lava') {
       for (let dx = 0; dx <= it.w; dx += SWARM.spacingCm)
         for (let dy = 0; dy <= it.h; dy += SWARM.spacingCm)
-          out.push({ x: it.x + dx, y: it.y + dy, z: SWARM.lavaZCm, color: SWARM.lavaColor });
+          out.push({
+            x: it.x + dx,
+            y: it.y + dy,
+            z: SWARM.lavaZCm,
+            color: SWARM.lavaColor,
+            lava: true, // for the bubbling effect
+          });
     } else if (it.type === 'wall') {
       const ux = Math.cos(rad(it.rot ?? 0));
       const uy = Math.sin(rad(it.rot ?? 0));
