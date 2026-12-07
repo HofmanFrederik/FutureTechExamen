@@ -1,4 +1,4 @@
-import { DRONE, REAL } from './config/drone.js';
+import { DRONE, REAL, SIM } from './config/drone.js';
 import { createTrail } from './trail.js';
 
 const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -31,6 +31,9 @@ export function createRealDrone(scene, swarm) {
   const planLine = createTrail(scene, REAL.planColor, REAL.planOpacity);
   let plan = [];
   let points = [];
+  let battery = null; // % reported by the real drone, null = unknown
+  const color = () =>
+    battery !== null && battery <= DRONE.reserveBattery ? SIM.ledColors.red : REAL.color;
 
   return {
     id,
@@ -39,6 +42,11 @@ export function createRealDrone(scene, swarm) {
       planLine.set(path);
       this.reset();
     },
+    // Battery of the real drone in %: its LED turns red at the reserve level.
+    setBattery(pct) {
+      battery = pct;
+      swarm.setColor(id, color());
+    },
     reset() {
       points = [];
       trail.set(points);
@@ -46,7 +54,7 @@ export function createRealDrone(scene, swarm) {
     // Moves the real drone to p and returns how far (cm) it is from the planned path, or null without a plan.
     update(p) {
       swarm.setPosition(id, p);
-      swarm.setColor(id, REAL.color);
+      swarm.setColor(id, color());
       if (!points.length || dist3(points.at(-1), p) >= REAL.minMoveCm) {
         points.push(p);
         trail.set(points);

@@ -7,6 +7,7 @@ Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke 
     await turn(deg)                 # positief = linksom (tegen de klok in)
     await land()
     await emergency_land()
+    reset_pose()                    # op de grond: terug naar de start (0, 0), richting 0
     position -> {"x", "y", "z"}     # in cm, oorsprong = startplek
     flying -> bool                  # hangt de drone in de lucht?
     yaw -> float                    # kijkrichting in graden, 0 = +x, 90 = links

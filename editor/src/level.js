@@ -8,7 +8,7 @@ export const ZONE = LIMITS.defaultZoneCm;
 export const START = { x: 20, y: 20 }; // gelijk aan startOf() in world/
 export const SNAP = 10;
 export const HOOP_RADIUS = 30;
-export const MAX_DRONES = 999; // 1000, min de drone van de speler
+export const MAX_DRONES = 998; // 1000, min de speler-drone en de echte drone (gelijk aan "free" in world/)
 
 /** Per type: naam, uitleg, beginwaarden en instelbare velden [label, min, max, stap]. */
 export const TYPES = {

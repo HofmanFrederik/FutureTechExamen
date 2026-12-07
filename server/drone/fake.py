@@ -40,6 +40,13 @@ class FakeDrone:
     async def connect(self) -> None:
         print(f"🧪 Nep-drone klaar (batterij {self.battery:.0f} %)")
 
+    def reset_pose(self) -> None:
+        """Issue #63: terug op de start (0, 0), kijkrichting 0, zoals simulate() rekent.
+        Enkel op de grond; een echte drone zet je zelf terug op het laadstation."""
+        if not self.flying:
+            self.x = self.y = 0.0
+            self.yaw = 0.0
+
     async def takeoff(self, cm: float) -> None:
         await self._fly_to(self.x, self.y, cm)
 
