@@ -26,7 +26,7 @@ export const SIM = {
   stepCm: 2, // collision sampling distance along a path
   lavaHitZCm: 20, // below this height over lava = burnt
   wallThicknessCm: 5,
-  coinRadiusCm: 15,
+  coinRadiusCm: 30, // a coin drone leaves as soon as the player is this close, never touching it (= MIN_CLEARANCE_CM on the server)
   emergencyLandFactor: 3, // STOP lands this many times faster than normal flight
   ledColors: { blue: 0x4aa3ff, green: 0x39ff6a, red: 0xff3b30 },
 };
