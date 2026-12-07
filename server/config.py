@@ -12,3 +12,4 @@ SPEED_CM_S = 20  # vliegsnelheid (ook gebruiken in de simulatie!)
 TURN_DEG_S = 90  # draaisnelheid
 TAKEOFF_CM = 50  # hoogte na "takeoff"
 POSITION_HZ = 10  # zo vaak per seconde sturen we de positie
+WS_PING_S = 2  # zo snel merken we dat een scherm zonder afmelden wegvalt (wifi weg)

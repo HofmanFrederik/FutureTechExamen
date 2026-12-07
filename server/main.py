@@ -2,7 +2,7 @@
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
 Testpagina: http://localhost:8000
-TODO(Jarne): validatie (#5), auto-land (#4), echte drone (#2/#6), live positie (#7).
+TODO(Jarne): validatie (#5), echte drone (+ auto-land bij radioverlies) (#2/#6), live positie (#7).
 """
 
 import asyncio
@@ -83,10 +83,22 @@ async def websocket(ws: WebSocket) -> None:
                 if runner.busy:
                     print("⚠ Er loopt al een programma, run genegeerd")
                 else:
-                    runner.start(message.get("data", []))  # TODO(#5): eerst valideren
+                    runner.start(message.get("data", []), owner=ws)  # TODO(#5): eerst valideren
     except WebSocketDisconnect:
+        pass
+    finally:
         clients.discard(ws)
+        # Valt het scherm weg dat de drone bestuurt, dan landt de drone automatisch.
+        if ws is runner.owner and (runner.busy or drone.flying):
+            print("📡 Verbinding met het scherm weg → automatisch landen")
+            await runner.stop()
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=8000,
+        ws_ping_interval=config.WS_PING_S,
+        ws_ping_timeout=config.WS_PING_S,
+    )
