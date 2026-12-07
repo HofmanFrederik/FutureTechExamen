@@ -15,10 +15,7 @@ import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
 // The rack stands left of the flight zone (x < 0) in front of the charger's row, so it never hides level items.
-const rackCorner = (charger) => [
-  -(SWARM.rackSide * SWARM.rackSpacingCm + SWARM.rackGapCm),
-  charger.y,
-];
+const rackCorner = (charger) => [-(SWARM.rackCols * SWARM.spacingCm + SWARM.rackGapCm), charger.y];
 
 /** Maakt de 3D-wereld in `container`. 1 eenheid = 1 cm. */
 export function createWorld(container) {

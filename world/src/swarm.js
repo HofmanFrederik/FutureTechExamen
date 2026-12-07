@@ -88,16 +88,13 @@ export function createSwarm(scene) {
     },
   };
 
-  // Charger rack: every drone parked in its own slot, corner of the rack at (cx, cy).
-  swarm.rackSlot = (i, cx, cy) => {
-    const s = SWARM.rackSide,
-      d = SWARM.rackSpacingCm;
-    return {
-      x: cx + (i % s) * d,
-      y: cy + (Math.floor(i / s) % s) * d,
-      z: Math.floor(i / (s * s)) * d + DRONE.size.y,
-    };
-  };
+  // Charger rack: every drone parked in its own slot on the floor, side by side (never stacked),
+  // corner of the rack at (cx, cy).
+  swarm.rackSlot = (i, cx, cy) => ({
+    x: cx + (i % SWARM.rackCols) * SWARM.spacingCm,
+    y: cy + Math.floor(i / SWARM.rackCols) * SWARM.spacingCm,
+    z: DRONE.size.y / 2,
+  });
   swarm.parkAll = (cx, cy) => {
     for (let i = 0; i < n; i++) {
       swarm.setPosition(i, swarm.rackSlot(i, cx, cy));
@@ -136,5 +133,11 @@ export function createSwarm(scene) {
     Array.from({ length: n }, (_, i) => JSON.stringify(swarm.rackSlot(i, 0, 0))),
   );
   console.assert(keys.size === n, 'every drone has its own rack slot');
+  console.assert(
+    Array.from({ length: n }, (_, i) => swarm.rackSlot(i, 0, 0).z).every(
+      (z) => z === DRONE.size.y / 2,
+    ),
+    'parked drones all stand on the floor, none on top of another',
+  );
   return swarm;
 }
