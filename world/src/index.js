@@ -10,6 +10,7 @@ import { createPlayer } from './player.js';
 import { createPathCloud } from './pathCloud.js';
 import { createRealDrone } from './real.js';
 import { createGhost } from './ghost.js';
+import { createFleet } from './fleet.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
@@ -45,6 +46,7 @@ export function createWorld(container) {
   const cloud = createPathCloud(scene);
   const real = createRealDrone(scene, swarm);
   const ghost = createGhost(scene);
+  const fleet = createFleet(swarm);
 
   const resize = () => {
     const { clientWidth, clientHeight } = container;
@@ -62,6 +64,7 @@ export function createWorld(container) {
     controls.update();
     player.update(dt);
     ghost.update(dt);
+    fleet.update(dt);
     swarm.update(dt);
     renderer.render(scene, camera);
   });
@@ -75,6 +78,7 @@ export function createWorld(container) {
     cloud,
     real,
     ghost,
+    fleet,
     lastPath: null,
     start: startOf({ items: [] }),
     level: { items: [] },
@@ -99,17 +103,8 @@ export function loadLevel(world, level) {
     targets.every((p) => p.z <= DRONE.maxHeightCm),
     'level item above the flight ceiling',
   );
-  // Every drone flies from where it is now: to its place in the level, or back to the rack.
-  for (let i = 0; i < free; i++) {
-    const delay = (i / free) * SWARM.staggerS;
-    if (i < targets.length) {
-      world.swarm.setColor(i, targets[i].color);
-      world.swarm.flyTo(i, targets[i], delay);
-    } else {
-      world.swarm.setState(i, 'charging');
-      world.swarm.flyTo(i, world.swarm.rackSlot(i, cx, cy), delay);
-    }
-  }
+  // The fullest drones take the places of the level, the others go (back) to the rack.
+  world.fleet.assign(targets, cx, cy);
   world.level = level;
   world.lastPath = null; // an earlier attempt belongs to the old level
   world.ghost.stop();
