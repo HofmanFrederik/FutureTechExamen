@@ -42,6 +42,13 @@ export function createConnection({ onMessage, onChange }) {
   connect();
 
   return {
+    /** Stuurt een programma (commandolijst) naar de server. Geeft false als er geen verbinding is. */
+    run(commands) {
+      if (!connected()) return false;
+      socket.send(message(MESSAGE_TYPES.run, commands));
+      return true;
+    },
+
     /** Stuurt de noodstop. Geeft false als de server hem nu niet kan ontvangen. */
     stop() {
       if (!connected()) {
