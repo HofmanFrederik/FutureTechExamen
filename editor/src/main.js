@@ -10,13 +10,16 @@ import {
   parseItems,
   toContract,
   TYPES,
+  withStart,
   ZONE,
 } from './level.js';
 import { createMap } from './map.js';
+import { createScene3d } from './scene3d.js';
 import { drawSideView } from './side-view.js';
 
 const STORAGE_KEY = 'drone-academy-items';
 const HELP_KEY = 'drone-academy-help-seen';
+const VIEW_KEY = 'drone-academy-view';
 
 const $ = (id) => document.getElementById(id);
 const create = (tag, properties = {}) => Object.assign(document.createElement(tag), properties);
@@ -30,7 +33,7 @@ let sent = null; // laatst bevestigde level
 let sendFailed = false;
 let showAllProblems = false;
 
-const map = createMap($('map'), {
+const handlers = {
   onSelect: select,
   onDragStart: remember,
   onDrag(item, x, y) {
@@ -38,7 +41,18 @@ const map = createMap($('map'), {
     fitInZone(item);
     render();
   },
-});
+  // Enkel in 3D: het pijltje boven een onderdeel kiest de hoogte.
+  onHeight(item, key, value) {
+    item[key] = value;
+    fitInZone(item);
+    syncFields.forEach((sync) => sync());
+    render();
+  },
+};
+const map = createMap($('map'), handlers);
+const scene3d = createScene3d($('map3d'), handlers);
+let view = localStorage.getItem(VIEW_KEY) === 'top' ? 'top' : '3d';
+const activeView = () => (view === '3d' ? scene3d : map);
 
 const connection = createConnection({
   onChange: () => renderFooter(),
@@ -104,7 +118,7 @@ function add(type, position) {
 }
 
 function remove() {
-  if (!selected) return;
+  if (!selected || selected.type === 'charger') return; // de startplek blijft altijd
   remember();
   items.splice(items.indexOf(selected), 1);
   select(null);
@@ -120,13 +134,13 @@ function duplicate() {
 function rotate() {
   remember();
   selected.rot = (selected.rot + 45) % 180;
-  fitInZone(selected); // een gedraaide finish mag niet buiten de zone steken
+  fitInZone(selected); // een gedraaide finish of muur mag niet buiten de zone steken
   render();
 }
 
 function replaceLevel(next, message) {
   remember();
-  items = next.map((item) => ({ ...item }));
+  items = withStart(next.map((item) => ({ ...item })));
   select(null);
   toast(message);
 }
@@ -136,8 +150,10 @@ function replaceLevel(next, message) {
 function render() {
   problems = checkLevel(items);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  map.draw(items, selected, new Set(problems.map((problem) => problem.item)));
-  $('empty').hidden = items.length > 0;
+  const bad = new Set(problems.map((problem) => problem.item));
+  map.draw(items, selected, bad);
+  scene3d.draw(items, selected, bad);
+  $('empty').hidden = items.some((item) => item.type !== 'charger');
   $('undo').disabled = !history.length;
   if (selected) drawSideView($('side-view'), selected);
   renderFooter();
@@ -152,8 +168,9 @@ function renderInspector() {
   $('inspector-icon').innerHTML = icon(selected.type);
   $('inspector-title').textContent = name;
   $('inspector-rule').textContent = rule;
-  $('rotate').hidden = selected.type !== 'hoop' && selected.type !== 'finish';
-  $('duplicate').hidden = selected.type === 'finish';
+  $('rotate').hidden = !('rot' in TYPES[selected.type].defaults);
+  $('duplicate').hidden = selected.type === 'finish' || selected.type === 'charger';
+  $('delete').hidden = selected.type === 'charger';
   syncFields = [];
   $('fields').replaceChildren(...Object.entries(fields).map(([key, field]) => slider(key, field)));
 }
@@ -189,6 +206,17 @@ function slider(key, [label, min, max, step]) {
   head.append(create('span', { textContent: label }), value);
   row.append(head, input);
   return row;
+}
+
+function setView(next) {
+  view = next;
+  localStorage.setItem(VIEW_KEY, view);
+  $('map').hidden = view !== 'top';
+  $('map3d').hidden = view !== '3d';
+  scene3d.setActive(view === '3d');
+  document.querySelectorAll('[data-view]').forEach((button) => {
+    button.setAttribute('aria-pressed', button.dataset.view === view);
+  });
 }
 
 function renderFooter() {
@@ -277,8 +305,8 @@ function setUpPalette(button) {
     ghost.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
   });
   button.addEventListener('pointerup', (event) => {
-    const position = map.toLevel(event.clientX, event.clientY);
-    if (dragged && map.contains(position)) add(type, position);
+    const position = activeView().toLevel(event.clientX, event.clientY);
+    if (dragged && activeView().contains(position)) add(type, position);
     end();
   });
   button.addEventListener('pointercancel', end);
@@ -321,6 +349,9 @@ $('send').addEventListener('click', () => {
   sendFailed = false;
   connection.send(toContract(items));
 });
+document.querySelectorAll('[data-view]').forEach((button) => {
+  button.addEventListener('click', () => setView(button.dataset.view));
+});
 $('help').addEventListener('close', () => localStorage.setItem(HELP_KEY, '1'));
 
 window.addEventListener('keydown', (event) => {
@@ -329,6 +360,7 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'z' && (event.ctrlKey || event.metaKey)) undo();
 });
 
+setView(view);
 renderInspector();
 render();
 if (!localStorage.getItem(HELP_KEY)) $('help').showModal();

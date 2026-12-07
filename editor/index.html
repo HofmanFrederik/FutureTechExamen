@@ -28,6 +28,11 @@
         <rect x="3" y="7" width="26" height="18" rx="2" fill="#8a96a8" />
         <path d="M3 13h26M3 19h26M12 7v6M21 13v6M12 19v6" stroke="#fff" stroke-width="1.6" />
       </symbol>
+      <symbol id="i-charger" viewBox="0 0 32 32">
+        <circle cx="14" cy="16" r="10" fill="#44c8f5" />
+        <path d="M9 11l10 10M9 21l10-10" stroke="#fff" stroke-width="2.5" />
+        <path d="M26 12l5 4-5 4Z" fill="#0a7aa8" />
+      </symbol>
       <symbol id="i-finish" viewBox="0 0 32 32">
         <path d="M7 4v25" stroke="#1d2733" stroke-width="2.5" stroke-linecap="round" />
         <path d="M8 5h19v14H8Z" fill="#fff" stroke="#1d2733" stroke-width="1.5" />
@@ -78,8 +83,12 @@
         <div class="map-card">
           <div class="card-head">
             <h2>Vliegzone</h2>
-            <span>Bovenaanzicht</span>
+            <div class="view-switch" role="group" aria-label="Weergave">
+              <button data-view="3d">3D</button>
+              <button data-view="top">Boven</button>
+            </div>
           </div>
+          <div id="map3d" aria-label="3D-weergave van de vliegzone"></div>
           <svg id="map" role="img" aria-label="Bovenaanzicht van de vliegzone"></svg>
           <p id="empty" hidden>
             Sleep een onderdeel op de kaart<br />of begin met een <b>voorbeeld</b>.
@@ -160,11 +169,17 @@
       <ol>
         <li><b>Zet onderdelen neer.</b> Sleep ze van de balk op de kaart.</li>
         <li><b>Pas ze aan.</b> Tik op een onderdeel om hoogte of grootte te kiezen.</li>
+        <li>
+          <b>Bekijk het in 3D.</b> Draai met één vinger, zoom met twee. Sleep het blauwe pijltje
+          boven een onderdeel om het hoger of lager te zetten.
+        </li>
         <li><b>Verstuur.</b> Zet er een finish in en druk op de blauwe knop.</li>
       </ol>
       <p>
-        De kaart toont de vliegzone van boven. De drone start linksonder en kijkt naar rechts. Door
-        een hoepel vlieg je in de richting van de pijl.
+        Met <b>Boven</b> zie je de vliegzone van boven, handig om precies te plaatsen. De drone
+        start op het blauwe startpunt en kijkt naar rechts. Sleep het startpunt om de startplek te
+        verschuiven, en zet de echte drone op dezelfde plek. Door een hoepel vlieg je in de richting
+        van de pijl.
       </p>
       <form method="dialog" class="dialog-actions">
         <button class="primary">Aan de slag</button>

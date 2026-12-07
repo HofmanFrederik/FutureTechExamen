@@ -4,7 +4,7 @@ const rad = (deg) => (deg * Math.PI) / 180;
 
 // Contract coords (cm): x,y on the floor, z = height. Returns [{x, y, z, color}] per drone needed.
 // shortcut: lava x,y = rectangle corner on the floor (w along x, h along y); wall x,y = left end of a
-// vertical wall along x (w wide, h high). Confirm with the team, then update the contract.
+// vertical wall (w long, h high) that runs in direction `rot` (deg, 0 = +x, default 0).
 export function levelTargets(level) {
   const out = [];
   for (const it of level.items) {
@@ -27,9 +27,16 @@ export function levelTargets(level) {
         for (let dy = 0; dy <= it.h; dy += SWARM.spacingCm)
           out.push({ x: it.x + dx, y: it.y + dy, z: SWARM.lavaZCm, color: SWARM.lavaColor });
     } else if (it.type === 'wall') {
-      for (let dx = 0; dx <= it.w; dx += SWARM.spacingCm)
+      const ux = Math.cos(rad(it.rot ?? 0));
+      const uy = Math.sin(rad(it.rot ?? 0));
+      for (let d = 0; d <= it.w; d += SWARM.spacingCm)
         for (let dz = 0; dz <= it.h; dz += SWARM.spacingCm)
-          out.push({ x: it.x + dx, y: it.y, z: dz + SWARM.lavaZCm, color: SWARM.wallColor });
+          out.push({
+            x: it.x + ux * d,
+            y: it.y + uy * d,
+            z: dz + SWARM.lavaZCm,
+            color: SWARM.wallColor,
+          });
     } else if (it.type === 'finish') {
       // full ring, radius = z, bottom `lift` cm above the floor (default 0);
       // `rot` like a hoop (default 90 = plane along x)
@@ -61,6 +68,10 @@ const sample = {
 const count = (item) => levelTargets({ items: [item] }).length;
 console.assert(count(sample.lava) === 4 && count(sample.wall) === 4, 'grid of drones per item');
 console.assert(count({ type: 'coin', x: 1, y: 2, z: 3 }) === 1, 'one drone per coin');
+console.assert(
+  levelTargets({ items: [{ ...sample.wall, rot: 90 }] }).every((p) => Math.abs(p.x) < 1e-9),
+  'wall with rot 90 runs along +y',
+);
 console.assert(count({ type: 'charger', x: 0, y: 0 }) === 0, 'the charger needs no drones');
 console.assert(
   levelTargets({ items: [sample.hoop] }).every((p) => Math.abs(p.y - 150) < 1e-9),

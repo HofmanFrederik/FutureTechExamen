@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@drone-academy/shared": "*"
+    "@drone-academy/shared": "*",
+    "three": "^0.187.0"
   }
 }

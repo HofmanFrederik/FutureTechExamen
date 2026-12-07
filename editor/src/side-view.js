@@ -26,6 +26,8 @@ export function drawSideView(root, item) {
     shape('circle', { cx: 40, cy: y(item.z), r: 8 });
   } else if (item.type === 'wall') {
     shape('rect', { x: 32, y: y(item.h), width: 16, height: item.h });
+  } else if (item.type === 'charger') {
+    shape('rect', { x: 26, y: GROUND - 4, width: 28, height: 4 });
   } else if (item.type === 'lava') {
     shape('rect', { x: 10, y: GROUND - 6, width: 60, height: 6 });
   } else {

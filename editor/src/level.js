@@ -5,7 +5,7 @@
 import { LIMITS } from '@drone-academy/shared';
 
 export const ZONE = LIMITS.defaultZoneCm;
-export const START = { x: 20, y: 20 }; // gelijk aan startOf() in world/
+export const START = { x: 20, y: 20 }; // standaard startplek, gelijk aan DEFAULT_START in world/
 export const SNAP = 10;
 export const HOOP_RADIUS = 30;
 export const MAX_DRONES = 998; // 1000, min de speler-drone en de echte drone (gelijk aan "free" in world/)
@@ -33,8 +33,15 @@ export const TYPES = {
   wall: {
     name: 'Muur',
     rule: 'Vlieg eroverheen of eromheen.',
-    defaults: { w: 100, h: 80 },
+    defaults: { w: 100, h: 80, rot: 0 },
     fields: { w: ['Lengte', 20, 300, 10], h: ['Hoogte', 20, 140, 10] },
+  },
+  // Startplek (laadstation) van de drone: altijd precies één, verschuifbaar maar niet te verwijderen.
+  charger: {
+    name: 'Start',
+    rule: 'Hier stijgt de drone op. Zet de echte drone op dezelfde plek!',
+    defaults: {},
+    fields: {},
   },
   finish: {
     name: 'Finish',
@@ -50,6 +57,7 @@ export function halfSize(item) {
   if (item.type === 'lava') return [item.w / 2, item.h / 2];
   if (item.type === 'wall') return [item.w / 2, 0];
   if (item.type === 'finish') return [item.z, 0];
+  if (item.type === 'charger') return [20, 20]; // plaats voor de drone, niet tegen de rand
   return [0, 0];
 }
 
@@ -62,7 +70,9 @@ export function fitInZone(item) {
   if (item.type === 'finish') {
     // De bovenkant van de ring blijft onder de maximale vlieghoogte.
     item.lift = clamp(item.lift, 0, LIMITS.maxHeightCm - 2 * item.z);
-    // Een gedraaide ring neemt schuin plaats in.
+  }
+  if (item.type === 'finish' || item.type === 'wall') {
+    // Een gedraaide ring of muur neemt schuin plaats in.
     const rad = (item.rot * Math.PI) / 180;
     [hx, hy] = [Math.abs(Math.cos(rad)) * hx, Math.abs(Math.sin(rad)) * hx];
   }
@@ -73,6 +83,13 @@ export function fitInZone(item) {
 
 export const newItem = (type, x, y, values = {}) =>
   fitInZone({ type, x, y, ...TYPES[type].defaults, ...values });
+
+/** Zorgt dat er precies één startplek is, vooraan in de lijst. */
+export function withStart(items) {
+  const start =
+    items.find((item) => item.type === 'charger') ?? newItem('charger', START.x, START.y);
+  return [start, ...items.filter((item) => item.type !== 'charger')];
+}
 
 /** Leest bewaarde elementen; ongeldige vallen weg, waarden blijven binnen de grenzen. */
 export function parseItems(text) {
@@ -93,7 +110,7 @@ export function parseItems(text) {
   } catch {
     // Niets of onleesbaar bewaard: begin met een leeg level.
   }
-  return items;
+  return withStart(items);
 }
 
 /** Zet de elementen om naar het level dat world/ tekent en simuleert. */
@@ -102,11 +119,17 @@ export function toContract(items) {
     zone: [...ZONE],
     items: items.map((item) => {
       const { type, x, y, z, w, h, rot } = item;
-      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde; hoepel en finish: rot = vliegrichting.
+      // lava: x, y = hoek linksonder; muur: x, y = linkeruiteinde, rot = richting van de muur;
+      // hoepel en finish: rot = vliegrichting.
       if (type === 'lava') return { type, x: x - w / 2, y: y - h / 2, w, h };
-      if (type === 'wall') return { type, x: x - w / 2, y, w, h };
+      if (type === 'wall') {
+        const rad = (rot * Math.PI) / 180;
+        const end = { x: x - (Math.cos(rad) * w) / 2, y: y - (Math.sin(rad) * w) / 2 };
+        return { type, ...end, w, h, rot };
+      }
       if (type === 'hoop') return { type, x, y, z, rot: (rot + 90) % 360 };
       if (type === 'finish') return { type, x, y, z, rot: (rot + 90) % 360, lift: item.lift };
+      if (type === 'charger') return { type, x, y };
       return { type, x, y, z };
     }),
   };
@@ -118,6 +141,7 @@ export function droneCount(items) {
   const count = {
     hoop: () => 40,
     coin: () => 1,
+    charger: () => 0,
     finish: (item) => Math.floor((2 * Math.PI * item.z) / 14), // ring, 14 cm tussen drones
     lava: (item) => row(item.w) * row(item.h),
     wall: (item) => row(item.w) * row(item.h),

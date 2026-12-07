@@ -96,10 +96,16 @@ export function simulate(
     }
     for (const it of items) {
       if (it.type === 'wall') {
+        // position in wall coords: `along` from the left end in direction rot, `across` = distance to the wall
+        const a = ((it.rot ?? 0) * Math.PI) / 180;
+        const dx = next.x - it.x;
+        const dy = next.y - it.y;
+        const along = dx * Math.cos(a) + dy * Math.sin(a);
+        const across = -dx * Math.sin(a) + dy * Math.cos(a);
         const hit =
-          Math.abs(next.y - it.y) <= SIM.wallThicknessCm &&
-          next.x >= it.x &&
-          next.x <= it.x + it.w &&
+          Math.abs(across) <= SIM.wallThicknessCm &&
+          along >= 0 &&
+          along <= it.w &&
           next.z <= it.h + SWARM.lavaZCm;
         if (hit) return 'wall';
       }
@@ -214,6 +220,11 @@ const route = [
   { cmd: 'land' },
 ];
 const win = go(route);
+const turnedWall = simulate([{ cmd: 'takeoff' }, { cmd: 'forward', cm: 150 }], {
+  zone: [300, 300],
+  items: [{ type: 'wall', x: 100, y: 0, w: 100, h: 80, rot: 90 }],
+});
+console.assert(turnedWall.result === 'wall', 'a wall with rot 90 blocks flying along +x');
 console.assert(win.result === 'finish' && win.hoops === 1, 'demo route finishes through the hoop');
 console.assert(win.path.at(-1).z === 0, 'route ends on the ground');
 console.assert(JSON.stringify(go(route)) === JSON.stringify(win), 'simulation is deterministic');
