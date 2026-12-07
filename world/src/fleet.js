@@ -107,6 +107,7 @@ export function createFleet(swarm, rng = seededRandom(FLEET.seed)) {
         }
       }
     },
+    isActive: (i) => role[i] === ACTIVE,
     /** Lowest battery among the drones holding a place (100 without any). */
     lowestActive() {
       let low = 100;
