@@ -1,4 +1,5 @@
 // Testpagina om /world los te ontwikkelen: npm run dev -w world
-import { createWorld } from './index.js';
+import { createWorld, loadLevel } from './index.js';
 
-createWorld(document.getElementById('world'));
+const world = createWorld(document.getElementById('world'));
+loadLevel(world, await (await fetch('/data/level.json')).json());

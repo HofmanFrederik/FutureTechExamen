@@ -1,8 +1,11 @@
 // Publieke API van /world. Wordt gebruikt door /screen.
 // TODO(Elian): zwerm, level opbouwen, simulate() en 1000x test.
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LIMITS } from '@drone-academy/shared';
 import { createSwarm } from './swarm.js';
+import { levelTargets } from './level.js';
+import { DRONE } from './config/drone.js';
 
 const CHARGER_DEFAULT = { x: 20, y: 20 }; // matches the contract example
 
@@ -11,10 +14,14 @@ export function createWorld(container) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 1, 5000);
   camera.position.set(300, 250, 400);
-  camera.lookAt(150, 0, 150);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);
+
+  // drag = rotate, scroll = zoom, right-drag = pan
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(150, 40, 150);
+  controls.enableDamping = true;
 
   const [w, d] = LIMITS.defaultZoneCm;
   const grid = new THREE.GridHelper(Math.max(w, d), 10);
@@ -32,16 +39,30 @@ export function createWorld(container) {
   };
   resize();
   window.addEventListener('resize', resize);
-  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    controls.update();
+    swarm.update(Math.min(clock.getDelta(), 0.1)); // cap dt so a background tab does not teleport drones
+    renderer.render(scene, camera);
+  });
 
   return { scene, camera, renderer, swarm };
 }
 
-/** Bouwt een level (zie contract) op in de wereld. */
+/** Bouwt een level (zie contract) op in de wereld: drones vliegen van het laadstation naar hun plek. */
 export function loadLevel(world, level) {
   const charger = level.items.find((i) => i.type === 'charger') ?? CHARGER_DEFAULT;
   world.swarm.parkAll(charger.x, charger.y);
-  // TODO(Elian): hoop, coin, lava, wall, finish as swarm targets.
+  const targets = levelTargets(level);
+  console.assert(targets.length <= DRONE.fleetSize, 'level needs more drones than the fleet has');
+  console.assert(
+    targets.every((p) => p.z <= DRONE.maxHeightCm),
+    'level item above the flight ceiling',
+  );
+  targets.slice(0, DRONE.fleetSize).forEach((p, i) => {
+    world.swarm.setColor(i, p.color);
+    world.swarm.flyTo(i, p);
+  });
 }
 
 /** Simuleert een commandolijst en geeft het gevlogen pad terug. */
