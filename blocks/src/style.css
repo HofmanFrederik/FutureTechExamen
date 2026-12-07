@@ -10,28 +10,42 @@ body {
   font-family: var(--da-font);
   background: var(--da-bg);
   color: var(--da-text);
+  -webkit-text-size-adjust: 100%;
 }
 
 .page {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
 }
 
+/* Desktop: blokjes links, opdracht en paneel rechts. */
 .layout {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'workspace brief'
+    'workspace panel';
   min-height: 0;
 }
 
-#blockly {
-  height: 100%;
+.layout__brief {
+  grid-area: brief;
+  border-left: 1px solid var(--da-border);
+}
+
+.layout__workspace {
+  grid-area: workspace;
+  min-width: 0;
   min-height: 0;
 }
 
-.panel {
+.layout__panel {
+  grid-area: panel;
   overflow: auto;
-  background: var(--da-bg);
   border-left: 1px solid var(--da-border);
 }
 
@@ -61,6 +75,7 @@ body {
 }
 
 .buttons button {
+  min-height: 36px;
   padding: 6px 10px;
   border: 1px solid var(--da-border);
   border-radius: var(--da-radius);
@@ -95,16 +110,42 @@ pre {
   background: var(--da-surface);
   font-size: 12px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
+/* Tablet en gsm: alles onder elkaar, de pagina scrolt. Eerst de opdracht, dan de blokjes. */
 @media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr 40vh;
+  .page {
+    height: auto;
+    min-height: 100dvh;
   }
 
-  .panel {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'brief'
+      'workspace'
+      'panel';
+  }
+
+  .layout__brief,
+  .layout__panel {
     border-left: none;
-    border-top: 1px solid var(--da-border);
+  }
+
+  .layout__workspace {
+    height: 65vh;
+    height: 65dvh;
+    min-height: 360px;
+    border-block: 1px solid var(--da-border);
+  }
+
+  .layout__panel {
+    overflow: visible;
+  }
+
+  .buttons button {
+    min-height: 44px;
   }
 }

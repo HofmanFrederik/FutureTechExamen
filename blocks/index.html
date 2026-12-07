@@ -2,7 +2,7 @@
 <html lang="nl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Blocks · Drone Academy</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
@@ -10,9 +10,9 @@
     <div class="page">
       <nav id="map" aria-label="Missies"></nav>
       <main class="layout">
-        <div id="blockly"></div>
-        <aside class="panel">
-          <div id="brief"></div>
+        <div id="brief" class="layout__brief"></div>
+        <div id="blockly" class="layout__workspace"></div>
+        <aside class="panel layout__panel">
           <div class="panel__section">
             <h3>Test (tot de missiecheck #18 klaar is)</h3>
             <div class="buttons">

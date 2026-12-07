@@ -29,10 +29,11 @@ defineDroneBlocks();
  * Er staat meteen een Start-blok klaar.
  */
 export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
+  const isPhone = window.matchMedia('(max-width: 600px)').matches;
   const workspace = Blockly.inject(container, {
     toolbox,
     trashcan: true,
-    zoom: { controls: true, wheel: true, startScale: 1.1 },
+    zoom: { controls: true, wheel: true, pinch: true, startScale: isPhone ? 0.85 : 1.1 },
     grid: { spacing: 24, length: 2, colour: '#e3e7eb', snap: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
