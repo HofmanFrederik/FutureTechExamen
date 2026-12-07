@@ -9,6 +9,7 @@ import { simulate, startOf } from './simulate.js';
 import { createPlayer } from './player.js';
 import { createPathCloud } from './pathCloud.js';
 import { createRealDrone } from './real.js';
+import { createGhost } from './ghost.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
@@ -43,6 +44,7 @@ export function createWorld(container) {
   const player = createPlayer(scene, swarm);
   const cloud = createPathCloud(scene);
   const real = createRealDrone(scene, swarm);
+  const ghost = createGhost(scene);
 
   const resize = () => {
     const { clientWidth, clientHeight } = container;
@@ -59,6 +61,7 @@ export function createWorld(container) {
     last = now;
     controls.update();
     player.update(dt);
+    ghost.update(dt);
     swarm.update(dt);
     renderer.render(scene, camera);
   });
@@ -71,6 +74,8 @@ export function createWorld(container) {
     player,
     cloud,
     real,
+    ghost,
+    lastPath: null,
     start: startOf({ items: [] }),
     level: { items: [] },
   };
@@ -106,12 +111,18 @@ export function loadLevel(world, level) {
     }
   }
   world.level = level;
+  world.lastPath = null; // an earlier attempt belongs to the old level
+  world.ghost.stop();
 }
 
 /** Vliegt een commandolijst door het geladen level. Geeft {path, result, coins, hoops} terug. */
 export function runCommands(world, commands, speedup = 1) {
   const outcome = simulate(commands, world.level);
   world.player.play(outcome.path, speedup);
+  // second attempt (or later): the previous one flies along as a ghost
+  if (world.lastPath) world.ghost.play(world.lastPath, speedup);
+  else world.ghost.stop();
+  world.lastPath = outcome.path;
   world.real.showPlan(outcome.path);
   return outcome;
 }
@@ -119,6 +130,7 @@ export function runCommands(world, commands, speedup = 1) {
 /** Noodstop: de drone landt meteen. */
 export function stopDrone(world) {
   world.player.stop();
+  world.ghost.stop();
 }
 
 /**
