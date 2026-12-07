@@ -79,6 +79,14 @@ export const SWARM = {
   stateColors: { ready: 0x4aa3ff, flying: 0x7dff7d, returning: 0xffc247, charging: 0x888888 },
 };
 
+// Battery life of the drones that build the level.
+export const FLEET = {
+  timeScale: 10, // 1 = real time; 10 = 7 min of flying lasts 42 s (30 looked too busy: ~8 swaps per second)
+  warnBattery: 30, // % : a drone in the level turns amber
+  startMinPct: 50, // drones in the rack start with a random battery between this and 100 %
+  seed: 7,
+};
+
 export function flightMinutes(deckNames = []) {
   const decks = deckNames.map((n) => DRONE.decks[n]);
   const mass = DRONE.massG + decks.reduce((s, d) => s + d.massG, 0);

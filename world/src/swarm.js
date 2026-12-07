@@ -44,6 +44,7 @@ export function createSwarm(scene) {
       moving.add(i);
     },
     isSettled: () => moving.size === 0,
+    isMoving: (i) => moving.has(i),
     // Move every flying drone towards its target. Only matrices are touched.
     update(dtS) {
       for (const i of moving) {

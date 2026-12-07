@@ -21,7 +21,10 @@ document.body.append(bar);
 
 const out = bar.querySelector('#out');
 const battery = bar.querySelector('#battery');
-setInterval(() => (battery.textContent = `🔋 ${Math.round(world.player.battery())}%`), 200);
+setInterval(() => {
+  const f = world.fleet.stats();
+  battery.textContent = `🔋 ${Math.round(world.player.battery())}% · obstakel: ${f.active} in de lucht, ${f.returning} terug, ${f.charging} laden · wissels: ${f.swaps}`;
+}, 200);
 const RESULT = {
   finish: 'Finish gehaald! 🏁',
   'no-finish': 'Geen finish',
