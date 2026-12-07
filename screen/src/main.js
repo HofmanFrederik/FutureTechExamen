@@ -24,6 +24,7 @@ import {
 import { LIMITS, MESSAGE_TYPES } from '@drone-academy/shared';
 import { createConnection } from './connection.js';
 import { isSafe, missionLevel, missionPassed } from './mission.js';
+import { createEditorQr } from './qr.js';
 
 const TEST_SPEEDUP = 3; // de testvlucht op het scherm gaat sneller dan echt
 const STOP_LANDING_MS = 3000;
@@ -53,6 +54,7 @@ const world = createWorld($('world'));
 const brief = createMissionBrief($('brief'));
 createCodePanel($('code'), workspace);
 const nextMission = () => (mission ? MISSIONS[MISSIONS.indexOf(mission) + 1] : undefined);
+createEditorQr($('qr'));
 const result = createResultCard({ onNext: () => map.select(nextMission().id) });
 
 function render() {

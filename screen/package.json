@@ -12,6 +12,7 @@
   "dependencies": {
     "@drone-academy/blocks": "*",
     "@drone-academy/shared": "*",
-    "@drone-academy/world": "*"
+    "@drone-academy/world": "*",
+    "qrcode": "^1.5.4"
   }
 }
