@@ -8,7 +8,7 @@ const commands = await (await fetch('/data/commands.json')).json();
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:16px;bottom:16px;color:#fff;font:16px sans-serif';
 bar.innerHTML =
-  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
+  '<button id="go">Vlieg (x5)</button> <button id="test">1000x test</button> <button id="other">Ander level</button> <button id="stop">STOP (spatie)</button> <span id="out"></span>';
 document.body.append(bar);
 
 const out = bar.querySelector('#out');
@@ -29,6 +29,15 @@ bar.querySelector('#test').onclick = () => {
   out.textContent = `${r.runs}x getest: ${r.summary}`;
 };
 bar.querySelector('#go').addEventListener('click', () => clearTest(world));
+// switch between two levels: the swarm flies from the old shapes to the new ones
+let levelNr = 1;
+bar.querySelector('#other').onclick = async () => {
+  levelNr = levelNr === 1 ? 2 : 1;
+  loadLevel(
+    world,
+    await (await fetch(levelNr === 1 ? '/data/level.json' : '/data/level2.json')).json(),
+  );
+};
 bar.querySelector('#stop').onclick = () => stopDrone(world);
 addEventListener('keydown', (e) => {
   if (e.code === 'Space') {

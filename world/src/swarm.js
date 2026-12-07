@@ -13,6 +13,7 @@ export function createSwarm(scene) {
   // Current and target position per drone (contract coords, cm). Drones without a target stay put.
   const cur = new Float32Array(n * 3);
   const tgt = new Float32Array(n * 3);
+  const delay = new Float32Array(n); // seconds before drone i starts flying
   const moving = new Set();
   const m = new THREE.Matrix4();
   const color = new THREE.Color();
@@ -32,21 +33,30 @@ export function createSwarm(scene) {
     setState(i, state) {
       swarm.setColor(i, SWARM.stateColors[state]);
     },
-    // Send drone i to p; it flies straight there in update().
-    flyTo(i, p) {
+    // Send drone i to p after `delayS` seconds; it flies straight there in update(), slowing down on arrival.
+    flyTo(i, p, delayS = 0) {
       tgt.set([p.x, p.y, p.z ?? 0], i * 3);
+      delay[i] = delayS;
       moving.add(i);
     },
     isSettled: () => moving.size === 0,
-    // Move every flying drone towards its target at SWARM.buildSpeedCmS. Only matrices are touched.
+    // Move every flying drone towards its target. Only matrices are touched.
     update(dtS) {
-      const step = SWARM.buildSpeedCmS * dtS;
       for (const i of moving) {
+        if (delay[i] > 0) {
+          delay[i] -= dtS;
+          continue;
+        }
         const o = i * 3;
         const dx = tgt[o] - cur[o];
         const dy = tgt[o + 1] - cur[o + 1];
         const dz = tgt[o + 2] - cur[o + 2];
         const dist = Math.hypot(dx, dy, dz);
+        const speed = Math.min(
+          SWARM.buildSpeedCmS,
+          Math.max(SWARM.minSpeedCmS, dist * SWARM.easeGain),
+        );
+        const step = speed * dtS;
         const k = dist <= step ? 1 : step / dist;
         swarm.setPosition(i, {
           x: cur[o] + dx * k,
@@ -59,7 +69,6 @@ export function createSwarm(scene) {
   };
 
   // Charger rack: every drone parked in its own slot, corner of the rack at (cx, cy).
-  // shortcut: rack overlaps part of the zone corner, move it outside the zone when the level layout needs the space.
   swarm.rackSlot = (i, cx, cy) => {
     const s = SWARM.rackSide,
       d = SWARM.rackSpacingCm;
@@ -81,6 +90,19 @@ export function createSwarm(scene) {
   swarm.flyTo(0, { x: 60, y: 0, z: 0 });
   for (let k = 0; k < 100; k++) swarm.update(0.1);
   console.assert(cur[0] === 60 && swarm.isSettled(), 'drone arrives at target');
+  swarm.flyTo(0, { x: 0, y: 0, z: 0 }, 1);
+  swarm.update(0.5);
+  console.assert(cur[0] === 60, 'a delayed drone waits for its start');
+  for (let k = 0; k < 100; k++) swarm.update(0.1);
+  console.assert(cur[0] === 0 && swarm.isSettled(), 'a delayed drone still arrives');
+  swarm.flyTo(0, { x: 100, y: 0, z: 0 });
+  swarm.update(0.1);
+  const farStep = cur[0]; // 100 cm from the target
+  swarm.setPosition(0, { x: 90, y: 0, z: 0 });
+  swarm.update(0.1);
+  const nearStep = cur[0] - 90; // 10 cm from the target
+  console.assert(nearStep > 0 && nearStep < farStep, 'drone slows down near its target');
+  for (let k = 0; k < 20; k++) swarm.update(0.1);
 
   const keys = new Set(
     Array.from({ length: n }, (_, i) => JSON.stringify(swarm.rackSlot(i, 0, 0))),
