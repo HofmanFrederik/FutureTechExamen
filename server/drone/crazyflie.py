@@ -18,6 +18,7 @@ import math
 import threading
 from contextlib import suppress
 
+import battery
 import cflib.crtp
 import config
 from cflib.crazyflie import Crazyflie
@@ -45,6 +46,7 @@ class CrazyflieDrone(FakeDrone):
         self._blocking_task: asyncio.Future | None = None
         self._measured: dict | None = None  # laatste meting van het Flow deck (cm, graden)
         self._origin: tuple[float, float, float] | None = None  # x, y, yaw bij het opstijgen
+        self.battery = None  # komt binnen via pm.vbat
 
     @property
     def position(self) -> dict[str, float]:
@@ -92,6 +94,7 @@ class CrazyflieDrone(FakeDrone):
             scf.close_link()
             raise RuntimeError("Geen Flow deck gevonden: niet vliegen zonder positie en hoogte")
         self._start_position_log(cf)
+        self._start_battery_log(cf)
         self.scf = scf
 
     def _start_position_log(self, cf: Crazyflie) -> None:
@@ -105,6 +108,26 @@ class CrazyflieDrone(FakeDrone):
             return
         log.data_received_cb.add_callback(self._on_position)
         log.start()
+
+    def _start_battery_log(self, cf: Crazyflie) -> None:
+        log = LogConfig(name="Batterij", period_in_ms=500)
+        log.add_variable("pm.vbat", "float")
+        try:
+            cf.log.add_config(log)
+        except (KeyError, AttributeError) as error:
+            print(f"⚠ Batterij niet uit te lezen: {error}")
+            return
+        log.data_received_cb.add_callback(self._on_battery)
+        log.start()
+
+    def _on_battery(self, _timestamp, data: dict, _log) -> None:
+        """Draait in een cflib-thread, 2x per seconde. We vlakken wat af, want onder belasting
+        zakt de spanning even."""
+        pct = battery.pct_from_voltage(data["pm.vbat"])
+        self.battery = pct if self.battery is None else 0.7 * self.battery + 0.3 * pct
+
+    def tick_battery(self, dt: float) -> None:
+        pass  # de echte drone meet zijn batterij zelf
 
     def _on_position(self, _timestamp, data: dict, _log) -> None:
         """Draait in een cflib-thread, ±10x per seconde. Meters → cm."""

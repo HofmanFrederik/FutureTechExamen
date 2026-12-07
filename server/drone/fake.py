@@ -6,6 +6,7 @@ Assen (zoals cflib): x = vooruit, y = links, z = omhoog, in cm. Start in (0, 0, 
 import asyncio
 import math
 
+import battery
 import config
 
 
@@ -16,6 +17,7 @@ class FakeDrone:
     def __init__(self) -> None:
         self.x = self.y = self.z = 0.0
         self.yaw = 0.0  # kijkrichting in graden, 0 = +x, 90 = +y (links)
+        self.battery: float | None = config.FAKE_BATTERY_PCT
 
     @property
     def position(self) -> dict[str, float]:
@@ -28,8 +30,15 @@ class FakeDrone:
     def flying(self) -> bool:
         return self.z > 0
 
+    def tick_battery(self, dt: float) -> None:
+        """Leeglopen tijdens het vliegen, (versneld) opladen op de grond."""
+        if self.flying:
+            self.battery = max(0.0, self.battery - battery.drain_pct_per_s() * dt)
+        else:
+            self.battery = min(100.0, self.battery + battery.charge_pct_per_s() * dt)
+
     async def connect(self) -> None:
-        print("🧪 Nep-drone klaar")
+        print(f"🧪 Nep-drone klaar (batterij {self.battery:.0f} %)")
 
     async def takeoff(self, cm: float) -> None:
         await self._fly_to(self.x, self.y, cm)
