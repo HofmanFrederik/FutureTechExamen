@@ -11,6 +11,8 @@ Elke drone heeft dezelfde functies, zodat de rest van de server niet weet welke 
     flying -> bool                  # hangt de drone in de lucht?
     yaw -> float                    # kijkrichting in graden, 0 = +x, 90 = links
     connected -> bool               # is de drone bereikbaar?
+    battery -> float | None         # batterij in %, None = nog onbekend
+    tick_battery(dt)                # nep-drone: batterij bijwerken (echte drone meet zelf)
 """
 
 import config

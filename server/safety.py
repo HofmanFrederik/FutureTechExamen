@@ -93,3 +93,24 @@ def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[
         if not (inside_x and inside_y):
             return [f"{step}: de drone zou buiten de vliegzone vliegen ({x:.0f}, {y:.0f})"]
     return []
+
+
+def flight_seconds(commands: list[dict]) -> float:
+    """Schatting hoelang een (geldig) programma vliegt, voor de batterijcheck."""
+    seconds, z, flying = 0.0, 0.0, False
+    for command in commands:
+        name, cm = command["cmd"], abs(command.get("cm", 0))
+        if name == "takeoff" and not flying:
+            seconds += config.TAKEOFF_CM / config.SPEED_CM_S
+            z, flying = config.TAKEOFF_CM, True
+        elif not flying or name == "takeoff":
+            continue
+        elif name == "land":
+            seconds += z / config.SPEED_CM_S
+            z, flying = 0.0, False
+        elif name == "turn":
+            seconds += abs(command["deg"]) / config.TURN_DEG_S
+        else:
+            seconds += cm / config.SPEED_CM_S
+            z += {"up": cm, "down": -cm}.get(name, 0)
+    return seconds

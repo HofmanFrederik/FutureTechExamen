@@ -15,3 +15,15 @@ TAKEOFF_CM = 50  # hoogte na "takeoff"
 DEFAULT_START_CM = (20.0, 20.0)
 POSITION_HZ = 10  # zo vaak per seconde sturen we de positie
 WS_PING_S = 2  # zo snel merken we dat een scherm zonder afmelden wegvalt (wifi weg)
+
+# Batterijmodel (drone-specs van het team, = DRONE in world/src/config/drone.js). Vereenvoudigd!
+MASS_G = 29
+BATTERY_MAH = 250
+BASE_CURRENT_MA = 2140  # stroom bij 29 g
+DECKS = {"flow": (1.6, 40), "multiranger": (2.0, 40), "led": (3.5, 300)}  # (gram, mA)
+ACTIVE_DECKS = ("flow",)
+AUTO_LAND_BATTERY_PCT = 10  # bij zoveel % of minder landt de drone automatisch
+RESERVE_BATTERY_PCT = 20  # pas vertrekken als batterij ≥ nodig voor het programma + deze reserve
+CHARGE_MIN = 40  # opladen van 0 naar 100 %
+CHARGE_SPEEDUP = 10  # nep-drone laadt zoveel keer sneller op
+FAKE_BATTERY_PCT = float(os.getenv("FAKE_BATTERY_PCT", "100"))  # lager zetten om te testen

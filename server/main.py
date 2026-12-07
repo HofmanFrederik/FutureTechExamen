@@ -3,7 +3,6 @@
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
 Testpagina: http://localhost:8000
 Echte drone: $env:DRONE = "real"; python main.py
-TODO(Jarne): live positie (#7), batterij (#41).
 """
 
 import asyncio
@@ -12,13 +11,14 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import battery
 import config
 import uvicorn
 from drone import get_drone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from runner import Runner
-from safety import validate
+from safety import flight_seconds, validate
 
 # Windows-console: emoji's in de logs niet laten crashen.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -44,6 +44,24 @@ async def reconnect() -> bool:
     return drone.connected
 
 
+def battery_low() -> bool:
+    return drone.battery is not None and drone.battery <= config.AUTO_LAND_BATTERY_PCT
+
+
+def battery_check(commands: list[dict]) -> list[str]:
+    """Genoeg batterij voor het hele programma + reserve? (regel uit de drone-specs)"""
+    if drone.battery is None:
+        return []
+    needed = flight_seconds(commands) * battery.drain_pct_per_s()
+    reserve = max(config.RESERVE_BATTERY_PCT, config.AUTO_LAND_BATTERY_PCT)
+    if drone.battery < needed + reserve:
+        return [
+            f"Te weinig batterij: {drone.battery:.0f} %, nodig ±{needed:.0f} % "
+            f"+ {reserve:.0f} % reserve. Even laten opladen."
+        ]
+    return []
+
+
 def here() -> tuple[float, float, float]:
     """Waar de drone nu staat (x, y t.o.v. de start) en waar hij naar kijkt."""
     return drone.position["x"], drone.position["y"], drone.yaw
@@ -66,13 +84,28 @@ def on_connection_lost() -> None:
     asyncio.create_task(runner.stop())
 
 
+async def watch_battery() -> None:
+    """Issue #41: batterij bijwerken en bij ≤ 10 % tijdens de vlucht één keer automatisch landen."""
+    landing = False
+    while True:
+        drone.tick_battery(1 / config.POSITION_HZ)
+        if not drone.flying:
+            landing = False
+        elif battery_low() and not landing:
+            landing = True
+            print(f"🪫 Batterij {drone.battery:.0f} % → automatisch landen")
+            await runner.stop()
+        await asyncio.sleep(1 / config.POSITION_HZ)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     drone.on_connection_lost = on_connection_lost
     await drone.connect()
-    positions = asyncio.create_task(send_positions())
+    tasks = [asyncio.create_task(send_positions()), asyncio.create_task(watch_battery())]
     yield
-    positions.cancel()
+    for task in tasks:
+        task.cancel()
 
 
 app = FastAPI(title="Drone Academy", lifespan=lifespan)
@@ -80,7 +113,8 @@ app = FastAPI(title="Drone Academy", lifespan=lifespan)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "drone": drone.name, "connected": drone.connected}
+    battery = None if drone.battery is None else round(drone.battery)
+    return {"status": "ok", "drone": drone.name, "connected": drone.connected, "battery": battery}
 
 
 @app.get("/")
@@ -109,7 +143,9 @@ async def websocket(ws: WebSocket) -> None:
                 elif not drone.connected and not await reconnect():
                     errors = ["De drone is niet verbonden"]
                     await ws.send_text(json.dumps({"type": "error", "data": errors}))
-                elif errors := validate(message.get("data"), level, here()):
+                elif errors := validate(message.get("data"), level, here()) or battery_check(
+                    message["data"]
+                ):
                     print(f"⛔ Programma geweigerd: {errors}")
                     await ws.send_text(json.dumps({"type": "error", "data": errors}))
                 else:
