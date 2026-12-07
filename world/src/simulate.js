@@ -51,6 +51,11 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
 
   const record = () => path.push({ ...pos, yaw, t, led });
 
+  const overLava = ({ x, y }) =>
+    items.some(
+      (it) => it.type === 'lava' && x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h,
+    );
+
   // Checks the new position `next`; returns a hazard name or null. Updates coins, hoops and finish.
   function check(prev, next) {
     if (next.z > DRONE.maxHeightCm) return 'too-high';
@@ -72,15 +77,12 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
         }
       }
     });
+    if (next.z < SIM.lavaHitZCm && overLava(next)) {
+      led = 'red';
+      return 'lava';
+    }
     for (const it of items) {
-      if (it.type === 'lava') {
-        const over =
-          next.x >= it.x && next.x <= it.x + it.w && next.y >= it.y && next.y <= it.y + it.h;
-        if (over && next.z < SIM.lavaHitZCm) {
-          led = 'red';
-          return 'lava';
-        }
-      } else if (it.type === 'wall') {
+      if (it.type === 'wall') {
         const hit =
           Math.abs(next.y - it.y) <= SIM.wallThicknessCm &&
           next.x >= it.x &&
@@ -121,7 +123,12 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
     record();
   }
 
+  // Landing (also at the end of a route) on lava fails the route too.
   const land = () => {
+    if (!hazard && pos.z > 0 && overLava(pos)) {
+      hazard = 'lava';
+      led = 'red';
+    }
     flyTo({ x: pos.x, y: pos.y, z: 0 }, false);
   };
 
@@ -219,6 +226,10 @@ console.assert(
     { cmd: 'down', cm: 50 },
   ]).result === 'lava',
   'flying low over lava fails',
+);
+console.assert(
+  go([{ cmd: 'forward', cm: 155 }, { cmd: 'left', cm: 105 }, { cmd: 'land' }]).result === 'lava',
+  'landing on lava fails',
 );
 console.assert(
   simulate([{ cmd: 'forward', cm: 50 }], demo).path.length === 1,

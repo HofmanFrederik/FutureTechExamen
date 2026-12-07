@@ -22,19 +22,20 @@ const rackCorner = (charger) => [
 export function createWorld(container) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 1, 5000);
-  camera.position.set(300, 250, 400);
+  // Seen from behind the start edge, like the editor's map: x to the right, y away from you (-z).
+  camera.position.set(150, 280, 220);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   container.appendChild(renderer.domElement);
 
   // drag = rotate, scroll = zoom, right-drag = pan
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(150, 40, 150);
+  controls.target.set(150, 20, -150);
   controls.enableDamping = true;
 
   const [w, d] = LIMITS.defaultZoneCm;
   const grid = new THREE.GridHelper(Math.max(w, d), 10);
-  grid.position.set(w / 2, 0, d / 2);
+  grid.position.set(w / 2, 0, -d / 2);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.6), grid);
 
   const swarm = createSwarm(scene);

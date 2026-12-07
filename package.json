@@ -11,13 +11,13 @@
     "dev:world": "npm run dev -w world",
     "dev:editor": "npm run dev -w editor",
     "dev:screen": "npm run dev -w screen",
-    "server": "sh scripts/server.sh",
+    "server": "node scripts/server.js",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint:py": "sh scripts/lint-python.sh server",
+    "lint:py": "node scripts/lint-python.js server",
     "prepare": "husky"
   },
   "devDependencies": {
