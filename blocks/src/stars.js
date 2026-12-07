@@ -8,7 +8,21 @@
 // Zonder "gelukt" zijn er geen sterren, ook al zijn de andere voorwaarden in orde.
 import { countBlocks, countLoops } from './program.js';
 import { completeMission, loadProgress } from './missions.js';
-import { scoreChallenge } from './challenge.js';
+import { challengeStarGoals, scoreChallenge } from './challenge.js';
+
+/**
+ * Wat je moet doen voor elke ster, om vóór het spelen te tonen (zelfde regels als hieronder).
+ * @returns {string[]} 3 teksten, voor ster 1, 2 en 3
+ */
+export function starGoals(mission) {
+  if (mission.challenge) return challengeStarGoals(mission.level);
+  const { maxBlocks, needsLoop } = mission.stars ?? {};
+  return [
+    'Missie gelukt',
+    maxBlocks ? `Met maximaal ${maxBlocks} blokjes` : 'Zonder overbodige blokjes',
+    needsLoop ? 'Met een herhaal-blok' : 'In één poging',
+  ];
+}
 
 /**
  * @typedef {object} Score

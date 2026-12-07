@@ -1,6 +1,7 @@
 // Levelkaart en missie-uitleg (issue #11). Gewone DOM, geen framework.
 import { isUnlocked, loadProgress, MISSIONS } from './missions.js';
 import { createChallenge } from './challenge.js';
+import { starGoals } from './stars.js';
 import './mission-map.css';
 
 const starsText = (count) => '★'.repeat(count) + '☆'.repeat(3 - count);
@@ -164,7 +165,18 @@ export function createMissionBrief(container) {
     const hintText = document.createElement('p');
     hintText.textContent = mission.hint;
     hint.append(summary, hintText);
-    box.replaceChildren(title, goal, hint);
+    const stars = document.createElement('ul');
+    stars.className = 'da-brief__stars';
+    stars.setAttribute('aria-label', 'Zo haal je de sterren');
+    starGoals(mission).forEach((text, i) => {
+      const item = document.createElement('li');
+      const star = document.createElement('span');
+      star.className = 'da-brief__star';
+      star.textContent = '★'.repeat(i + 1);
+      item.append(star, ` ${text}`);
+      stars.append(item);
+    });
+    box.replaceChildren(title, goal, stars, hint);
   };
 
   show(null);

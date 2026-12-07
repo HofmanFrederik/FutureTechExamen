@@ -29,18 +29,20 @@ function starRules(level) {
 
 /** Tekst van een sterregel, zonder tussenstand. */
 function ruleText({ rule, max }) {
-  if (rule === 'hoops') return 'door alle hoepels';
-  if (rule === 'coins') return 'langs alle munten';
-  if (rule === 'blocks') return `met maximaal ${max} blokjes`;
-  return 'met een herhaal-blok';
+  if (rule === 'hoops') return 'Door alle hoepels';
+  if (rule === 'coins') return 'Langs alle munten';
+  if (rule === 'blocks') return `Met maximaal ${max} blokjes`;
+  return 'Met een herhaal-blok';
 }
 
-/** Opdracht in kindertaal: de uitleg van de maker, daarna hoe je de sterren haalt. */
-function goal(level) {
-  const stars = starRules(level).map((rule, i) => `★${i + 2} ${ruleText(rule)}`);
-  const own = level.info?.trim() ? `${level.info.trim()} ` : '';
-  return `${own}Vlieg door de finishboog (★1). ${stars.join(', ')}.`;
-}
+/** De 3 sterren van een uitdaging, om vóór het spelen te tonen. */
+export const challengeStarGoals = (level) => [
+  'Door de finishboog vliegen',
+  ...starRules(level).map(ruleText),
+];
+
+/** Opdracht in kindertaal: de uitleg van de maker, anders de standaardopdracht. */
+const goal = (level) => level.info?.trim() || 'Vlieg door de finishboog.';
 
 /**
  * @param {object} level  Level volgens het contract, zoals het van de editor komt.
