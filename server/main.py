@@ -145,13 +145,15 @@ async def websocket(ws: WebSocket) -> None:
                 elif not drone.connected and not await reconnect():
                     errors = ["De drone is niet verbonden"]
                     await ws.send_text(json.dumps({"type": "error", "data": errors}))
-                elif errors := validate(message.get("data"), level, here()) or battery_check(
-                    message["data"]
-                ):
-                    print(f"⛔ Programma geweigerd: {errors}")
-                    await ws.send_text(json.dumps({"type": "error", "data": errors}))
                 else:
-                    runner.start(message["data"], owner=ws)
+                    drone.reset_pose()  # issue #63: elk programma start vanaf de start
+                    if errors := validate(message.get("data"), level, here()) or battery_check(
+                        message["data"]
+                    ):
+                        print(f"⛔ Programma geweigerd: {errors}")
+                        await ws.send_text(json.dumps({"type": "error", "data": errors}))
+                    else:
+                        runner.start(message["data"], owner=ws)
     except WebSocketDisconnect:
         pass
     finally:
