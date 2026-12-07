@@ -11,7 +11,12 @@
       <div id="blockly"></div>
       <div id="world"></div>
     </div>
-    <button id="stop" style="position: fixed; right: 16px; bottom: 16px">STOP (spatie)</button>
+    <p id="status" class="offline" role="status">Geen server · opnieuw verbinden…</p>
+    <p id="warning" role="alert" hidden>
+      STOP is niet aangekomen: geen verbinding met de server. Blijf uit de buurt van de drone. De
+      stop wordt verstuurd zodra de verbinding terug is.
+    </p>
+    <button id="stop">STOP<small>spatiebalk</small></button>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
