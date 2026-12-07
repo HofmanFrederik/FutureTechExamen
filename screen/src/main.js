@@ -46,7 +46,15 @@ const PROBLEMS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const say = (text) => ($('feedback').textContent = text);
+/** Toont `text` in de statusregel; een fout knippert even rood en blijft daarna rood. */
+function say(text, isError = false) {
+  const feedback = $('feedback');
+  feedback.textContent = text;
+  feedback.classList.remove('error');
+  if (!isError) return;
+  void feedback.offsetWidth; // zo start het knipperen opnieuw, ook bij dezelfde fout
+  feedback.classList.add('error');
+}
 
 let mission = null;
 let level = { zone: LIMITS.defaultZoneCm, items: [] };
@@ -107,9 +115,9 @@ function readCommands() {
   try {
     const commands = toCommands(workspace);
     if (commands.length) return commands;
-    say('Hang eerst blokjes onder het Start-blok.');
+    say('Hang eerst blokjes onder het Start-blok.', true);
   } catch (error) {
-    say(error.message);
+    say(error.message, true);
   }
   return null;
 }
@@ -139,12 +147,12 @@ function finishTest(outcome, program) {
       ? finishChallenge(mission, outcome, workspace)
       : finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
     map.update(score.progress);
-    say(problem ?? '');
+    say(problem ?? '', Boolean(problem));
     // Het venster blokkeert de STOP-knop: nooit tonen zolang de drone vliegt.
     const options = { hasNext: Boolean(nextMission()), reason: problem };
     if (!flying()) result.show(score, mission, options);
   } else {
-    say(problem ?? 'Veilig gevlogen!');
+    say(problem ?? 'Veilig gevlogen!', Boolean(problem));
   }
   render();
 }
@@ -184,7 +192,7 @@ function startFlight() {
   if (!commands || flying() || JSON.stringify(commands) !== tested) return;
   // Altijd eindigen met landen, anders blijft de drone na het programma hangen.
   if (!connection.run(level, [...commands, { cmd: 'land' }])) {
-    say('Geen server: niet verstuurd.');
+    say('Geen server: niet verstuurd.', true);
     return;
   }
   result.hide(); // een open venster zou de STOP-knop blokkeren
@@ -245,7 +253,7 @@ const connection = createConnection({
     if (type === 'error') {
       stopDrone(world);
       endFlightAfter(0);
-      say(`De drone vliegt niet: ${data.join(' ')}`);
+      say(`De drone vliegt niet: ${data.join(' ')}`, true);
     }
   },
   onChange(isConnected, drone) {
@@ -260,7 +268,7 @@ const connection = createConnection({
       // De server laat de drone zelf landen als dit scherm wegvalt.
       stopDrone(world);
       endFlightAfter(STOP_LANDING_MS);
-      say('Verbinding weg tijdens de vlucht: de drone landt.');
+      say('Verbinding weg tijdens de vlucht: de drone landt.', true);
     }
     render();
   },
