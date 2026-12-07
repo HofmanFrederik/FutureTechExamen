@@ -8,6 +8,7 @@ import { levelTargets } from './level.js';
 import { simulate, startOf } from './simulate.js';
 import { createPlayer } from './player.js';
 import { createPathCloud } from './pathCloud.js';
+import { createRealDrone } from './real.js';
 import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
@@ -40,6 +41,7 @@ export function createWorld(container) {
   swarm.parkAll(...rackCorner(startOf({ items: [] })));
   const player = createPlayer(scene, swarm);
   const cloud = createPathCloud(scene);
+  const real = createRealDrone(scene, swarm);
 
   const resize = () => {
     const { clientWidth, clientHeight } = container;
@@ -67,6 +69,7 @@ export function createWorld(container) {
     swarm,
     player,
     cloud,
+    real,
     start: startOf({ items: [] }),
     level: { items: [] },
   };
@@ -84,7 +87,7 @@ export function loadLevel(world, level) {
     world.parked = true;
   }
   const targets = levelTargets(level);
-  const free = DRONE.fleetSize - 1; // the last drone is the player drone
+  const free = DRONE.fleetSize - 2; // the last two drones are the player drone and the real drone
   console.assert(targets.length <= free, 'level needs more drones than the fleet has');
   console.assert(
     targets.every((p) => p.z <= DRONE.maxHeightCm),
@@ -108,6 +111,7 @@ export function loadLevel(world, level) {
 export function runCommands(world, commands, speedup = 1) {
   const outcome = simulate(commands, world.level);
   world.player.play(outcome.path, speedup);
+  world.real.showPlan(outcome.path);
   return outcome;
 }
 
@@ -116,10 +120,13 @@ export function stopDrone(world) {
   world.player.stop();
 }
 
-/** Toont de live positie van de echte drone (server stuurt cm relatief t.o.v. de startplek). */
+/**
+ * Toont de live positie van de echte drone als tweede drone (server stuurt cm relatief t.o.v. de startplek).
+ * Geeft de afwijking in cm tot het geplande pad terug (null zonder plan).
+ */
 export function setDronePosition(world, position) {
   const { x, y, z } = position;
-  world.player.setPosition({ x: world.start.x + x, y: world.start.y + y, z });
+  return world.real.update({ x: world.start.x + x, y: world.start.y + y, z });
 }
 
 /** 1000x test met drift: tekent de verspreide paden en geeft o.a. `finishPct` en `summary` ("87% haalt de finish, ...") terug. */

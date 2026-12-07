@@ -45,6 +45,15 @@ export const TEST = {
   },
 };
 
+// The real drone shown next to the planned path.
+export const REAL = {
+  color: 0xff9f0a,
+  trailColor: 0xff9f0a,
+  planColor: 0x66ccff,
+  planOpacity: 0.5,
+  minMoveCm: 1, // a new trail point only after the drone moved this far
+};
+
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
   rackGapCm: 30, // empty strip between the rack and the flight zone

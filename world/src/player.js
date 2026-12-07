@@ -1,17 +1,11 @@
-import * as THREE from 'three';
 import { DRONE, SIM } from './config/drone.js';
-import { toThree } from './coords.js';
+import { createTrail } from './trail.js';
 
 // The player drone is the last instance of the swarm. It follows a path from simulate() over time
 // and leaves a trail line behind it.
 export function createPlayer(scene, swarm) {
   const id = DRONE.fleetSize - 1;
-  const trail = new THREE.Line(
-    new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: SIM.ledColors.green }),
-  );
-  trail.frustumCulled = false; // geometry is rebuilt every frame, its bounding sphere would be stale
-  scene.add(trail);
+  const trail = createTrail(scene, SIM.ledColors.green);
 
   let path = null;
   let time = 0;
@@ -23,16 +17,7 @@ export function createPlayer(scene, swarm) {
     swarm.setPosition(id, p, p.yaw);
     swarm.setColor(id, SIM.ledColors[led]);
   };
-  const drawTrail = (pts) => {
-    const v = pts.map((q) => {
-      const t = toThree(q);
-      return new THREE.Vector3(t.x, t.y, t.z);
-    });
-    // shortcut: a new geometry per frame (setFromPoints cannot grow a buffer), fine for a short trail,
-    // use a preallocated buffer with setDrawRange if routes get thousands of points.
-    trail.geometry.dispose();
-    trail.geometry = new THREE.BufferGeometry().setFromPoints(v);
-  };
+  const drawTrail = (pts) => trail.set(pts);
 
   const player = {
     id,
@@ -55,10 +40,6 @@ export function createPlayer(scene, swarm) {
       const here = points.at(-1);
       const down = { ...here, z: 0, t: here.z / (DRONE.speedCmS * SIM.emergencyLandFactor) };
       this.play([{ ...here, t: 0 }, down]);
-    },
-    // Real-drone position (server, relative to start) or any other live source.
-    setPosition(p, led = 'blue') {
-      show({ yaw: 0, ...p }, led);
     },
     update(dt) {
       if (!path) return;
