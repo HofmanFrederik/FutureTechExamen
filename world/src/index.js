@@ -7,10 +7,15 @@ import { createSwarm } from './swarm.js';
 import { levelTargets } from './level.js';
 import { simulate, startOf } from './simulate.js';
 import { createPlayer } from './player.js';
+import { createPathCloud } from './pathCloud.js';
+import { thousandTest } from './thousandTest.js';
 import { DRONE, SWARM } from './config/drone.js';
 
-// The rack sits next to the charger point so the start spot of the drone stays free.
-const rackCorner = (charger) => [charger.x + SWARM.rackMarginCm, charger.y + SWARM.rackMarginCm];
+// The rack stands left of the flight zone (x < 0) in front of the charger's row, so it never hides level items.
+const rackCorner = (charger) => [
+  -(SWARM.rackSide * SWARM.rackSpacingCm + SWARM.rackGapCm),
+  charger.y,
+];
 
 /** Maakt de 3D-wereld in `container`. 1 eenheid = 1 cm. */
 export function createWorld(container) {
@@ -34,6 +39,7 @@ export function createWorld(container) {
   const swarm = createSwarm(scene);
   swarm.parkAll(...rackCorner(startOf({ items: [] })));
   const player = createPlayer(scene, swarm);
+  const cloud = createPathCloud(scene);
 
   const resize = () => {
     const { clientWidth, clientHeight } = container;
@@ -43,9 +49,11 @@ export function createWorld(container) {
   };
   resize();
   window.addEventListener('resize', resize);
-  const clock = new THREE.Clock();
+  let last = performance.now();
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.1); // cap dt so a background tab does not teleport drones
+    const now = performance.now();
+    const dt = Math.min((now - last) / 1000, 0.1); // cap dt so a background tab does not teleport drones
+    last = now;
     controls.update();
     player.update(dt);
     swarm.update(dt);
@@ -58,6 +66,7 @@ export function createWorld(container) {
     renderer,
     swarm,
     player,
+    cloud,
     start: startOf({ items: [] }),
     level: { items: [] },
   };
@@ -69,7 +78,11 @@ export { simulate };
 export function loadLevel(world, level) {
   const charger = startOf(level);
   world.start = charger;
-  world.swarm.parkAll(...rackCorner(charger));
+  const [cx, cy] = rackCorner(charger);
+  if (!world.parked) {
+    world.swarm.parkAll(cx, cy); // first level: the whole fleet starts in the rack
+    world.parked = true;
+  }
   const targets = levelTargets(level);
   const free = DRONE.fleetSize - 1; // the last drone is the player drone
   console.assert(targets.length <= free, 'level needs more drones than the fleet has');
@@ -77,10 +90,17 @@ export function loadLevel(world, level) {
     targets.every((p) => p.z <= DRONE.maxHeightCm),
     'level item above the flight ceiling',
   );
-  targets.slice(0, free).forEach((p, i) => {
-    world.swarm.setColor(i, p.color);
-    world.swarm.flyTo(i, p);
-  });
+  // Every drone flies from where it is now: to its place in the level, or back to the rack.
+  for (let i = 0; i < free; i++) {
+    const delay = (i / free) * SWARM.staggerS;
+    if (i < targets.length) {
+      world.swarm.setColor(i, targets[i].color);
+      world.swarm.flyTo(i, targets[i], delay);
+    } else {
+      world.swarm.setState(i, 'charging');
+      world.swarm.flyTo(i, world.swarm.rackSlot(i, cx, cy), delay);
+    }
+  }
   world.level = level;
 }
 
@@ -100,4 +120,16 @@ export function stopDrone(world) {
 export function setDronePosition(world, position) {
   const { x, y, z } = position;
   world.player.setPosition({ x: world.start.x + x, y: world.start.y + y, z });
+}
+
+/** 1000x test met drift: tekent de verspreide paden en geeft o.a. `finishPct` en `summary` ("87% haalt de finish, ...") terug. */
+export function runTest(world, commands, options) {
+  const result = thousandTest(commands, world.level, options);
+  world.cloud.show(result.paths);
+  return result;
+}
+
+/** Haalt de paden van de 1000x test weer weg. */
+export function clearTest(world) {
+  world.cloud.clear();
 }
