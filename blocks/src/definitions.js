@@ -2,12 +2,13 @@
 import * as Blockly from 'blockly';
 import { LIMITS } from '@drone-academy/shared';
 
+// Donker genoeg voor witte tekst (contrast minstens 4,5:1).
 export const COLORS = Object.freeze({
-  start: '#f59e0b',
-  flight: '#22c55e',
-  move: '#3b82f6',
-  turn: '#a855f7',
-  loop: '#ec4899',
+  start: '#b45309',
+  flight: '#15803d',
+  move: '#2563eb',
+  turn: '#9333ea',
+  loop: '#db2777',
 });
 
 /** Maximum aantal herhalingen in één herhaal-blok. */

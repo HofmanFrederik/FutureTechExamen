@@ -80,3 +80,26 @@
 .blocklyToolboxCategory.blocklyToolboxSelected::before {
   background: #fff;
 }
+
+/* Blockly zet een leeg icoonvak voor elk label; wij hebben al een eigen kleurblokje. */
+.blocklyToolboxCategoryIcon {
+  display: none !important;
+}
+
+/* Gsm: smalle toolbox zodat de blokjes in beeld passen, met hogere rijen om aan te tikken. */
+@media (max-width: 600px) {
+  .blocklyToolboxCategory {
+    gap: 2px;
+    min-height: 40px;
+    margin: 0 3px 4px;
+    padding: 0 3px !important;
+  }
+
+  .blocklyToolboxCategory::before {
+    width: 5px;
+  }
+
+  .blocklyToolboxCategoryLabel {
+    font-size: 13px;
+  }
+}

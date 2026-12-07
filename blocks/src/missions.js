@@ -7,6 +7,8 @@
 //   - opstijgen brengt de drone naar 50 cm hoogte (zoals TAKEOFF_CM in server/config.py)
 // Met die afspraken is de oplossing bij elke missie haalbaar binnen de zone en onder 150 cm.
 
+import { clearPrograms } from './saved-programs.js';
+
 /** Hoogte na opstijgen, in cm. */
 export const TAKEOFF_HEIGHT_CM = 50;
 
@@ -43,7 +45,7 @@ export const MISSIONS = Object.freeze([
   {
     id: 'naar-de-finish',
     title: 'Naar de finish',
-    goal: 'Vlieg naar de finish en land eronder.',
+    goal: 'Vlieg naar de finish en land erop.',
     hint: 'De finish staat 150 cm voor je. Gebruik "vlieg vooruit".',
     learns: 'Afstand en richting',
     categories: ['start', 'flight', 'move'],
@@ -143,9 +145,10 @@ export function completeMission(id, stars = 1) {
   return progress;
 }
 
-/** Wist alle voortgang (handig voor de demo). */
+/** Wist alle voortgang en bewaarde programma's (handig voor de demo). */
 export function resetProgress() {
   saveProgress({});
+  clearPrograms();
   return {};
 }
 

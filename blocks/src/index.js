@@ -2,6 +2,7 @@
 import * as Blockly from 'blockly';
 import * as nl from 'blockly/msg/nl';
 import { buildToolbox, defineDroneBlocks, TOOLBOX } from './definitions.js';
+import { loadProgram, saveProgram } from './saved-programs.js';
 import './toolbox-category.js';
 import './theme.css';
 import './blockly.css';
@@ -29,6 +30,9 @@ defineDroneBlocks();
 // Dunne scrollbalken (standaard 15px, op touchtoestellen zelfs 25px).
 Blockly.Scrollbar.scrollbarThickness = window.matchMedia('(pointer: coarse)').matches ? 10 : 8;
 
+/** Per werkruimte: onder welke sleutel het programma nu bewaard wordt. */
+const programKeys = new WeakMap();
+
 /**
  * Zet de Blockly-werkruimte op in `container` en geeft ze terug.
  * Er staat meteen een Start-blok klaar.
@@ -44,6 +48,11 @@ export function createWorkspace(container, { toolbox = TOOLBOX } = {}) {
   });
 
   addStartBlock(workspace);
+  // Pas bewaren nadat applyMission() gezegd heeft bij welke missie het programma hoort.
+  workspace.addChangeListener((event) => {
+    const key = programKeys.get(workspace);
+    if (key && !event.isUiEvent) saveProgram(key, workspace);
+  });
   return workspace;
 }
 
@@ -52,18 +61,37 @@ function addStartBlock(workspace) {
   const start = workspace.newBlock('drone_start');
   start.initSvg();
   start.render();
-  start.moveBy(40, 40);
+  // Op gsm dichter bij de rand, anders valt een breed blok buiten beeld.
+  start.moveBy(window.matchMedia('(max-width: 600px)').matches ? 12 : 40, 40);
   return start;
 }
 
 /**
- * Bereidt de werkruimte voor op een missie: toolbox met alleen de toegelaten blokken
- * en een lege werkruimte met een Start-blok. Zonder missie: vrij spel met alle blokken.
+ * Bereidt de werkruimte voor op een missie: toolbox met alleen de toegelaten blokken en het
+ * programma dat de leerling daar eerder bouwde (anders alleen een Start-blok).
+ * Zonder missie: vrij spel met alle blokken.
  * @param {import('blockly').WorkspaceSvg} workspace
  * @param {import('./missions.js').Mission | null} mission
  */
 export function applyMission(workspace, mission) {
+  const key = mission?.id ?? 'vrij-spel';
+  const saved = loadProgram(key);
+  // Dezelfde missie opnieuw aangetikt: niets aanraken.
+  if (saved && programKeys.get(workspace) === key) return;
+
+  programKeys.set(workspace, key);
   workspace.updateToolbox(mission ? buildToolbox(mission.categories) : TOOLBOX);
-  workspace.clear();
-  addStartBlock(workspace);
+
+  // Wisselen van missie komt niet in "ongedaan maken": anders sleept Ctrl+Z blokken mee.
+  Blockly.Events.setRecordUndo(false);
+  try {
+    workspace.clear();
+    if (saved) Blockly.serialization.workspaces.load(saved, workspace);
+  } catch {
+    workspace.clear(); // Onleesbaar bewaard programma: begin opnieuw.
+  } finally {
+    Blockly.Events.setRecordUndo(true);
+  }
+  if (!workspace.getBlocksByType('drone_start').length) addStartBlock(workspace);
+  workspace.clearUndo();
 }
