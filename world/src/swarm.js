@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { DRONE, SWARM } from './config/drone.js';
 import { toThree } from './coords.js';
-import { createDroneModel } from './droneModel.js';
+import { createDroneModel, keepFrontColor } from './droneModel.js';
 
 // One InstancedMesh for the whole fleet; only matrices/colors are touched per update.
 export function createSwarm(scene) {
   const n = DRONE.fleetSize;
   const mesh = new THREE.InstancedMesh(
     createDroneModel(),
-    new THREE.MeshStandardMaterial({ roughness: 0.5, vertexColors: true }),
+    keepFrontColor(new THREE.MeshStandardMaterial({ roughness: 0.5, vertexColors: true })),
     n,
   );
   mesh.frustumCulled = false;
