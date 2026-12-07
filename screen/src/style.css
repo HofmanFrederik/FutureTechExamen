@@ -137,6 +137,45 @@ body {
   background: #fff;
 }
 
+/* QR-code naar de gsm-editor rechts, onder de status. Klikken = groot voor de jury. */
+#qr {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  width: 150px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d2733;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px #0006;
+}
+
+#qr canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+#qr p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+#qr.big {
+  top: 50%;
+  right: 50%;
+  z-index: 10;
+  width: min(420px, 80%);
+  transform: translate(50%, -50%);
+  font-size: 18px;
+  cursor: zoom-out;
+}
+
 #warning {
   position: fixed;
   right: 16px;
