@@ -159,10 +159,46 @@
 }
 
 .da-brief h2 {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--da-text);
   font-size: 18px;
   font-weight: 600;
+}
+
+/* De titel is een knop: de pijl toont of de opdracht open of dicht staat. */
+.da-brief .da-brief__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-brief__toggle::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--da-muted);
+  border-bottom: 2px solid var(--da-muted);
+  transform: rotate(45deg);
+}
+
+.da-brief__toggle[aria-expanded='true']::after {
+  transform: rotate(-135deg);
+}
+
+.da-brief h2 + div:not([hidden]) {
+  margin-top: 6px;
 }
 
 .da-brief p {
