@@ -1,5 +1,5 @@
 import { LIMITS, validateCommands } from '@drone-academy/shared';
-import { DRONE, SIM, SWARM } from './config/drone.js';
+import { DRONE, SIM, SWARM, flightMinutes } from './config/drone.js';
 
 const rad = (deg) => (deg * Math.PI) / 180;
 const DEFAULT_START = { x: 20, y: 20 };
@@ -26,12 +26,20 @@ function ringCoords(ring, p) {
  * on the charger point looking along +x, like the server's fake drone starts at (0, 0, 0).
  * Without `rng` the flight is exact. With a seedable `rng` (see random.js) every move ends up to `driftCm`
  * (per 100 cm flown) off in x and y, which is what the 1000x test uses.
- * @returns {{path: {x,y,z,yaw,t,led}[], result: string, coins: number, hoops: number}}
- *   result: 'finish' | 'no-finish' | 'lava' | 'wall' | 'too-high' | 'out-of-zone'
+ * The battery drains at a constant rate while flying (hover current of `decks`, see flightMinutes). At
+ * DRONE.autoLandBattery % the drone lands by itself and the result is 'low-battery'.
+ * @returns {{path: {x,y,z,yaw,t,led,battery}[], result: string, coins: number, hoops: number, battery: number}}
+ *   result: 'finish' | 'no-finish' | 'lava' | 'wall' | 'too-high' | 'out-of-zone' | 'low-battery'
  */
+// shortcut: constant current (no extra draw for climbing or fast moves), model it per move when the real
+// drone's battery log shows a clear difference.
 // shortcut: collisions are sampled every SIM.stepCm and ignore the drones of hoops/walls themselves,
 // swap for real swept-volume checks if kids' routes slip through gaps.
-export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {}) {
+export function simulate(
+  commands,
+  level,
+  { rng, driftCm = DRONE.driftCm, battery: startBattery = 100, decks = [] } = {},
+) {
   const errors = validateCommands(commands);
   if (errors.length) throw new Error(errors.join('; '));
 
@@ -41,15 +49,19 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
   let yaw = 0;
   let t = 0;
   let led = 'blue';
+  const drainPerS = 100 / (flightMinutes(decks) * 60); // % per second in the air
+  const battery = () => Math.max(0, startBattery - t * drainPerS);
   let flying = false;
   let hazard = null;
   let finished = false;
   const coinsHit = new Set();
   const hoopsHit = new Set();
-  const path = [{ ...pos, yaw, t, led }];
+  const path = [{ ...pos, yaw, t, led, battery: battery() }];
   const items = level.items;
 
-  const record = () => path.push({ ...pos, yaw, t, led });
+  // A low battery turns the LED red (a warning for the kids, not a hazard).
+  const ledNow = () => (battery() <= DRONE.reserveBattery ? 'red' : led);
+  const record = () => path.push({ ...pos, yaw, t, led: ledNow(), battery: battery() });
 
   const overLava = ({ x, y }) =>
     items.some(
@@ -115,10 +127,12 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
       }
       Object.assign(pos, next);
       t += dist / steps / DRONE.speedCmS;
+      if (!found && checked && battery() <= DRONE.autoLandBattery) hazard = 'low-battery';
       if (found) {
         hazard = found;
         break;
       }
+      if (hazard && checked) break; // low battery: stop here, the safety landing follows
     }
     record();
   }
@@ -145,6 +159,7 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
     } else if (cmd === 'turn') {
       yaw += deg;
       t += Math.abs(deg) / DRONE.turnDegS;
+      if (battery() <= DRONE.autoLandBattery) hazard = 'low-battery';
       record();
     } else {
       const fwd = { forward: cm, back: -cm }[cmd] ?? 0;
@@ -166,6 +181,7 @@ export function simulate(commands, level, { rng, driftCm = DRONE.driftCm } = {})
     result: hazard ?? (finished ? 'finish' : 'no-finish'),
     coins: coinsHit.size,
     hoops: hoopsHit.size,
+    battery: battery(),
   };
 }
 
@@ -234,4 +250,24 @@ console.assert(
 console.assert(
   simulate([{ cmd: 'forward', cm: 50 }], demo).path.length === 1,
   'no movement before takeoff',
+);
+
+// battery: a short flight barely drains, a long one lands itself at the safety level
+const short = go([{ cmd: 'land' }]);
+console.assert(short.battery < 100 && short.battery > 90, 'short flight uses a little battery');
+console.assert(
+  short.path.every((p, i, a) => i === 0 || p.battery <= a[i - 1].battery),
+  'battery never goes up',
+);
+// 100 full turns = 400 s, longer than the 7 min of flight time
+const long = go(Array.from({ length: 100 }, () => ({ cmd: 'turn', deg: 360 })));
+console.assert(long.result === 'low-battery', 'a long flight lands on low battery');
+console.assert(long.path.at(-1).z === 0, 'low battery ends on the ground');
+console.assert(
+  long.battery <= DRONE.autoLandBattery && long.battery > DRONE.autoLandBattery - 5,
+  'auto-land stops near the safety level',
+);
+console.assert(
+  simulate([{ cmd: 'takeoff' }, { cmd: 'land' }], demo, { battery: 10.5 }).result === 'low-battery',
+  'start on a nearly empty battery',
 );

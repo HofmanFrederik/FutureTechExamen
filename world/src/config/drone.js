@@ -41,6 +41,7 @@ export const TEST = {
     wall: 0xff9f0a,
     'too-high': 0xbf5af2,
     'out-of-zone': 0xbf5af2,
+    'low-battery': 0xffd60a,
     'no-finish': 0x9a9a9a,
   },
 };
