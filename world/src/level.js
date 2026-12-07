@@ -7,7 +7,8 @@ const rad = (deg) => (deg * Math.PI) / 180;
 // vertical wall (w long, h high) that runs in direction `rot` (deg, 0 = +x, default 0).
 export function levelTargets(level) {
   const out = [];
-  for (const it of level.items) {
+  level.items.forEach((it, item) => {
+    const before = out.length;
     const z = it.z ?? 0;
     if (it.type === 'hoop') {
       // circle in a vertical plane; `rot` = yaw (deg) of the direction you fly through it, 0 = +x
@@ -54,7 +55,8 @@ export function levelTargets(level) {
         });
       }
     }
-  }
+    for (let k = before; k < out.length; k++) out[k].item = item; // index of the level item it belongs to
+  });
   return out;
 }
 
