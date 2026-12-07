@@ -11,7 +11,8 @@ export function levelTargets(level) {
     const z = it.z ?? 0;
     if (it.type === 'hoop') {
       // circle in a vertical plane; `rot` = yaw (deg) of the direction you fly through it, 0 = +x
-      const { drones, radiusCm, color } = SWARM.hoop;
+      const { radiusCm, color } = SWARM.hoop;
+      const drones = Math.floor((2 * Math.PI * radiusCm) / SWARM.spacingCm);
       const px = -Math.sin(rad(it.rot ?? 0));
       const py = Math.cos(rad(it.rot ?? 0));
       for (let k = 0; k < drones; k++) {
@@ -31,8 +32,9 @@ export function levelTargets(level) {
           out.push({ x: it.x + dx, y: it.y, z: dz + SWARM.lavaZCm, color: SWARM.wallColor });
     } else if (it.type === 'finish') {
       // semicircle arch standing on the floor, radius = z, in the plane along x
-      for (let k = 0; k < SWARM.finishDrones; k++) {
-        const a = (k / (SWARM.finishDrones - 1)) * Math.PI;
+      const drones = Math.floor((Math.PI * z) / SWARM.spacingCm) + 1;
+      for (let k = 0; k < drones; k++) {
+        const a = (k / (drones - 1)) * Math.PI;
         out.push({
           x: it.x + Math.cos(a) * z,
           y: it.y,
@@ -46,21 +48,25 @@ export function levelTargets(level) {
 }
 
 // self-test
-const t = levelTargets({
-  items: [
-    { type: 'hoop', x: 100, y: 150, z: 80, rot: 90 },
-    { type: 'coin', x: 1, y: 2, z: 3 },
-    { type: 'lava', x: 0, y: 0, w: 20, h: 20 },
-    { type: 'wall', x: 0, y: 0, w: 20, h: 20 },
-    { type: 'finish', x: 0, y: 0, z: 50 },
-    { type: 'charger', x: 0, y: 0 },
-  ],
-});
+const sample = {
+  hoop: { type: 'hoop', x: 100, y: 150, z: 80, rot: 90 },
+  lava: { type: 'lava', x: 0, y: 0, w: 20, h: 20 },
+  wall: { type: 'wall', x: 0, y: 0, w: 20, h: 20 },
+  finish: { type: 'finish', x: 0, y: 0, z: 50 },
+};
+const count = (item) => levelTargets({ items: [item] }).length;
+console.assert(count(sample.lava) === 4 && count(sample.wall) === 4, 'grid of drones per item');
+console.assert(count({ type: 'coin', x: 1, y: 2, z: 3 }) === 1, 'one drone per coin');
+console.assert(count({ type: 'charger', x: 0, y: 0 }) === 0, 'the charger needs no drones');
 console.assert(
-  t.length === SWARM.hoop.drones + 1 + 9 + 9 + SWARM.finishDrones,
-  'target count per item',
-);
-console.assert(
-  t.slice(0, SWARM.hoop.drones).every((p) => Math.abs(p.y - 150) < 1e-9),
+  levelTargets({ items: [sample.hoop] }).every((p) => Math.abs(p.y - 150) < 1e-9),
   'hoop with rot 90 (fly along +y) lies in the plane y = const',
 );
+// drones of one item never come closer than the spacing (their propellers would touch)
+for (const [name, item] of Object.entries(sample)) {
+  const pts = levelTargets({ items: [item] });
+  const gaps = pts.flatMap((a, i) =>
+    pts.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)),
+  );
+  console.assert(Math.min(...gaps) >= SWARM.spacingCm - 0.5, `${name}: drones keep their distance`);
+}
