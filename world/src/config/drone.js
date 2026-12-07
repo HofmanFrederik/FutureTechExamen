@@ -67,14 +67,15 @@ export const SWARM = {
   easeGain: 2, // slows down near the target: speed = distance * gain, between min and top speed
   minSpeedCmS: 15, // so a drone always arrives
   staggerS: 2, // the last drone starts this long after the first (light-show feel)
-  spacingCm: 10, // gap between drones in walls and lava
-  hoop: { drones: 40, radiusCm: 30, color: 0x39ff6a },
+  // Centre-to-centre distance of neighbours in walls, lava and rings. The model's propellers reach ~6.9 cm
+  // from the centre (droneModel.js), so 14 cm keeps them apart whatever way a drone faces.
+  spacingCm: 14,
+  hoop: { radiusCm: 30, color: 0x39ff6a },
   coinColor: 0xffd700,
   lavaColor: 0xff3b30,
   lavaZCm: 5,
   wallColor: 0x4aa3ff,
   finishColor: 0xffffff,
-  finishDrones: 24,
   stateColors: { ready: 0x4aa3ff, flying: 0x7dff7d, returning: 0xffc247, charging: 0x888888 },
 };
 
