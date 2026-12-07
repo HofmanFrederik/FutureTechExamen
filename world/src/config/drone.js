@@ -61,8 +61,7 @@ export const REAL = {
 // Visual settings for the swarm (not drone physics).
 export const SWARM = {
   rackGapCm: 30, // empty strip between the rack and the flight zone
-  rackSide: 10, // 10 x 10 x 10 = 1000 slots
-  rackSpacingCm: 12,
+  rackCols: 32, // the parked drones stand side by side on the floor: 32 x 32 >= 1000 slots
   buildSpeedCmS: 120, // top speed of the swarm while building the level (faster than the player drone)
   easeGain: 2, // slows down near the target: speed = distance * gain, between min and top speed
   minSpeedCmS: 15, // so a drone always arrives
