@@ -10,3 +10,35 @@ body {
   background: #0b1020;
   color: #f2f4f8;
 }
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  height: 100vh;
+}
+
+#blockly {
+  height: 100%;
+}
+
+.panel {
+  padding: 16px;
+  overflow: auto;
+  border-left: 1px solid #222a44;
+}
+
+.panel h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+#count {
+  margin: 0 0 12px;
+  color: #9aa4bf;
+}
+
+#output {
+  margin: 0;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
