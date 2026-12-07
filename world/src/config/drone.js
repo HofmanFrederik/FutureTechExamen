@@ -23,6 +23,15 @@ export const DRONE = {
 export const SWARM = {
   rackSide: 10, // 10 x 10 x 10 = 1000 slots
   rackSpacingCm: 12,
+  buildSpeedCmS: 120, // swarm flight speed while building the level (faster than the player drone)
+  spacingCm: 10, // gap between drones in walls and lava
+  hoop: { drones: 40, radiusCm: 30, color: 0x39ff6a },
+  coinColor: 0xffd700,
+  lavaColor: 0xff3b30,
+  lavaZCm: 5,
+  wallColor: 0x4aa3ff,
+  finishColor: 0xffffff,
+  finishDrones: 24,
   stateColors: { ready: 0x4aa3ff, flying: 0x7dff7d, returning: 0xffc247, charging: 0x888888 },
 };
 
