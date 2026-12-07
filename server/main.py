@@ -2,7 +2,7 @@
 
 Start: python main.py  (luistert op http://localhost:8000, websocket op /ws)
 Testpagina: http://localhost:8000
-TODO(Jarne): validatie (#5), echte drone (+ auto-land bij radioverlies) (#2/#6), live positie (#7).
+TODO(Jarne): echte drone (+ auto-land bij radioverlies) (#2/#6), live positie (#7).
 """
 
 import asyncio
@@ -17,6 +17,7 @@ from drone import get_drone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from runner import Runner
+from safety import validate
 
 # Windows-console: emoji's in de logs niet laten crashen.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -24,6 +25,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 drone = get_drone()
 runner = Runner(drone)
 clients: set[WebSocket] = set()
+level: dict | None = None  # laatste level van de editor, voor de zone-check
 
 
 async def broadcast(message: dict) -> None:
@@ -33,6 +35,11 @@ async def broadcast(message: dict) -> None:
             await client.send_text(text)
         except Exception:
             clients.discard(client)  # client is al weg
+
+
+def here() -> tuple[float, float, float]:
+    """Waar de drone nu staat (x, y t.o.v. de start) en waar hij naar kijkt."""
+    return drone.position["x"], drone.position["y"], drone.yaw
 
 
 async def send_positions() -> None:
@@ -69,6 +76,7 @@ def test_page() -> FileResponse:
 
 @app.websocket("/ws")
 async def websocket(ws: WebSocket) -> None:
+    global level
     await ws.accept()
     clients.add(ws)
     try:
@@ -78,12 +86,17 @@ async def websocket(ws: WebSocket) -> None:
                 print("🛑 NOODSTOP ontvangen")
                 await runner.stop()
             elif message.get("type") == "level":
+                if isinstance(message.get("data"), dict):
+                    level = message["data"]
                 await broadcast(message)  # editor → grote scherm
             elif message.get("type") == "run":
                 if runner.busy:
                     print("⚠ Er loopt al een programma, run genegeerd")
+                elif errors := validate(message.get("data"), level, here()):
+                    print(f"⛔ Programma geweigerd: {errors}")
+                    await ws.send_text(json.dumps({"type": "error", "data": errors}))
                 else:
-                    runner.start(message.get("data", []), owner=ws)  # TODO(#5): eerst valideren
+                    runner.start(message["data"], owner=ws)
     except WebSocketDisconnect:
         pass
     finally:

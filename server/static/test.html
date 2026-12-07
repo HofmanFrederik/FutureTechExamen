@@ -15,6 +15,7 @@
     <h1>🚁 Drone-server test</h1>
     <p>Verbinding: <b id="status">…</b></p>
     <button id="square">Vierkant 50 cm</button>
+    <button id="high">Te hoog (test)</button>
     <button id="stop">STOP (spatie)</button>
     <div id="pos">x 0 · y 0 · z 0</div>
     <div id="log"></div>
@@ -39,6 +40,7 @@
       socket.onmessage = (event) => {
         const { type, data } = JSON.parse(event.data);
         if (type === 'position') $('pos').textContent = `x ${data.x} · y ${data.y} · z ${data.z}`;
+        else if (type === 'error') log(`⛔ Geweigerd: ${data.join(' · ')}`);
         else log(event.data);
       };
 
@@ -49,6 +51,8 @@
       const stop = () => send({ type: 'stop' });
 
       $('square').onclick = () => send({ type: 'run', data: SQUARE });
+      $('high').onclick = () =>
+        send({ type: 'run', data: [{ cmd: 'takeoff' }, { cmd: 'up', cm: 200 }, { cmd: 'land' }] });
       $('stop').onclick = stop;
       window.addEventListener('keydown', (event) => {
         if (event.code === 'Space') {

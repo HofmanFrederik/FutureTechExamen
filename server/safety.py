@@ -1,0 +1,95 @@
+"""Issue #5: een programma controleren vóór de drone vertrekt.
+
+Rekent het hele pad door, net zoals simulate() in world/src/simulate.js, en weigert het als de drone
+ergens te hoog, onder de grond of buiten de vliegzone zou komen.
+Coördinaten van het level: zone van (0, 0) tot (breedte, diepte), de drone start op het laadstation.
+"""
+
+import math
+
+import config
+from contract import COMMANDS, DEFAULT_ZONE_CM, MAX_HEIGHT_CM
+
+MARGIN_CM = 0.01  # afrondingsfoutjes (bv. cos 90° ≠ precies 0) niet als fout tellen
+
+
+def zone_of(level: dict | None) -> tuple[float, float]:
+    zone = (level or {}).get("zone")
+    if isinstance(zone, list | tuple) and len(zone) == 2:
+        return float(zone[0]), float(zone[1])
+    return DEFAULT_ZONE_CM
+
+
+def start_of(level: dict | None) -> tuple[float, float]:
+    """Startplek van de drone: het laadstation in het level, anders de standaardplek."""
+    for item in (level or {}).get("items") or []:
+        if isinstance(item, dict) and item.get("type") == "charger":
+            return float(item["x"]), float(item["y"])
+    return config.DEFAULT_START_CM
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def check_format(commands) -> list[str]:
+    """Zelfde controle als validateCommands() in shared/src/index.js."""
+    if not isinstance(commands, list):
+        return ["Commando's moeten een lijst zijn"]
+    errors = []
+    for i, command in enumerate(commands, start=1):
+        name = command.get("cmd") if isinstance(command, dict) else None
+        if name not in COMMANDS:
+            errors.append(f'Stap {i}: onbekend commando "{name}"')
+            continue
+        for param in COMMANDS[name]:
+            if not _is_number(command.get(param)):
+                errors.append(f'Stap {i} ({name}): "{param}" moet een getal zijn')
+    return errors
+
+
+def validate(commands, level: dict | None = None, here=(0.0, 0.0, 0.0)) -> list[str]:
+    """Geeft een lijst met fouten terug. Leeg = veilig om te vliegen.
+
+    `here` = (x, y, yaw) van de drone nu, t.o.v. de startplek. Na een noodstop staat de drone
+    niet meer op de start, dus rekenen we vanaf waar hij echt staat.
+    """
+    errors = check_format(commands)
+    if errors:
+        return errors
+
+    width, depth = zone_of(level)
+    start_x, start_y = start_of(level)
+    x, y, yaw = start_x + here[0], start_y + here[1], here[2]
+    z, flying = 0.0, False
+
+    for i, command in enumerate(commands, start=1):
+        name, cm = command["cmd"], command.get("cm", 0)
+        if name == "takeoff":
+            if not flying:
+                z, flying = config.TAKEOFF_CM, True
+        elif not flying:
+            continue  # zoals simulate(): niets beweegt vóór takeoff
+        elif name == "land":
+            z, flying = 0.0, False
+        elif name == "turn":
+            yaw += command["deg"]
+        else:
+            forward = {"forward": cm, "back": -cm}.get(name, 0)
+            left = {"left": cm, "right": -cm}.get(name, 0)
+            up = {"up": cm, "down": -cm}.get(name, 0)
+            a = math.radians(yaw)
+            x += forward * math.cos(a) - left * math.sin(a)
+            y += forward * math.sin(a) + left * math.cos(a)
+            z += up
+
+        step = f"Stap {i} ({name}{f' {cm} cm' if cm else ''})"
+        if z > MAX_HEIGHT_CM + MARGIN_CM:
+            return [f"{step}: de drone zou {z:.0f} cm hoog vliegen, maximum is {MAX_HEIGHT_CM} cm"]
+        if z < -MARGIN_CM:
+            return [f"{step}: de drone zou onder de grond vliegen"]
+        inside_x = -MARGIN_CM <= x <= width + MARGIN_CM
+        inside_y = -MARGIN_CM <= y <= depth + MARGIN_CM
+        if not (inside_x and inside_y):
+            return [f"{step}: de drone zou buiten de vliegzone vliegen ({x:.0f}, {y:.0f})"]
+    return []
