@@ -2,7 +2,7 @@
 //
 // In de editor is x, y altijd het MIDDEN van een element (makkelijk slepen).
 // toContract() zet dat om naar wat world/ verwacht. Wijzigt world/, pas dan alleen die functie aan.
-import { LIMITS } from '@drone-academy/shared';
+import { LIMITS, STAR_RULES } from '@drone-academy/shared';
 
 export const ZONE = LIMITS.defaultZoneCm;
 export const START = { x: 20, y: 20 }; // standaard startplek, gelijk aan DEFAULT_START in world/
@@ -113,9 +113,54 @@ export function parseItems(text) {
   return withStart(items);
 }
 
-/** Zet de elementen om naar het level dat world/ tekent en simuleert. */
-export function toContract(items) {
+/** Keuzes voor ster 2 en 3 (ster 1 = door de finish). Sleutels = STAR_RULES uit het contract. */
+export const STAR_OPTIONS = {
+  hoops: 'Door alle hoepels',
+  coins: 'Alle munten',
+  blocks: 'Met maximaal ... blokjes',
+  loop: 'Met een herhaal-blok',
+};
+export const MAX_BLOCKS = [2, 30]; // grenzen voor de regel "blocks"
+export const NAME_LENGTH = 30;
+export const INFO_LENGTH = 160;
+
+/** Naam, uitleg en sterregels van een nieuw level. */
+export const newInfo = () => ({
+  name: '',
+  info: '',
+  stars: [
+    { rule: 'hoops', max: 8 },
+    { rule: 'coins', max: 8 },
+  ],
+});
+
+/** Leest bewaarde naam, uitleg en sterren; ongeldige waarden worden de standaard. */
+export function parseInfo(text) {
+  const info = newInfo();
+  try {
+    const raw = JSON.parse(text) ?? {};
+    if (typeof raw.name === 'string') info.name = raw.name.slice(0, NAME_LENGTH);
+    if (typeof raw.info === 'string') info.info = raw.info.slice(0, INFO_LENGTH);
+    info.stars = info.stars.map((fallback, i) => {
+      const star = raw.stars?.[i];
+      if (!STAR_RULES.includes(star?.rule)) return fallback;
+      const max = Number.isFinite(star.max) ? clamp(star.max, ...MAX_BLOCKS) : fallback.max;
+      return { rule: star.rule, max };
+    });
+  } catch {
+    // Niets of onleesbaar bewaard: standaardwaarden.
+  }
+  return info;
+}
+
+/** Zet de elementen (en naam, uitleg, sterren) om naar het level dat world/ tekent en simuleert. */
+export function toContract(items, info = newInfo()) {
+  const name = info.name.trim();
+  const text = info.info.trim();
   return {
+    ...(name && { name }),
+    ...(text && { info: text }),
+    stars: info.stars.map(({ rule, max }) => (rule === 'blocks' ? { rule, max } : { rule })),
     zone: [...ZONE],
     items: items.map((item) => {
       const { type, x, y, z, w, h, rot } = item;

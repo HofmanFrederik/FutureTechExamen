@@ -134,7 +134,7 @@ function finishTest(outcome, program) {
     PROBLEMS[outcome.result] && `${PROBLEMS[outcome.result]} Kijk naar het rode blokje.`;
   if (mission) {
     const score = mission.challenge
-      ? finishChallenge(mission, outcome)
+      ? finishChallenge(mission, outcome, workspace)
       : finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
     map.update(score.progress);
     say(problem ?? '');

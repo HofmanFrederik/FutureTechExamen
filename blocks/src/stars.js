@@ -8,7 +8,21 @@
 // Zonder "gelukt" zijn er geen sterren, ook al zijn de andere voorwaarden in orde.
 import { countBlocks, countLoops } from './program.js';
 import { completeMission, loadProgress } from './missions.js';
-import { scoreChallenge } from './challenge.js';
+import { challengeStarGoals, scoreChallenge } from './challenge.js';
+
+/**
+ * Wat je moet doen voor elke ster, om vóór het spelen te tonen (zelfde regels als hieronder).
+ * @returns {string[]} 3 teksten, voor ster 1, 2 en 3
+ */
+export function starGoals(mission) {
+  if (mission.challenge) return challengeStarGoals(mission.level);
+  const { maxBlocks, needsLoop } = mission.stars ?? {};
+  return [
+    'Missie gelukt',
+    maxBlocks ? `Met maximaal ${maxBlocks} blokjes` : 'Zonder overbodige blokjes',
+    needsLoop ? 'Met een herhaal-blok' : 'In één poging',
+  ];
+}
 
 /**
  * @typedef {object} Score
@@ -71,10 +85,14 @@ export function finishAttempt(workspace, mission, success) {
  * Zoals finishAttempt(), maar voor een uitdaging uit de level creator.
  * @param {import('./missions.js').Mission} challenge  Uit `map.setChallenge()`.
  * @param {{ result: string, hoops: number, coins: number }} outcome  Uit de simulatie van world/.
+ * @param {import('blockly').WorkspaceSvg} [workspace]  Nodig voor de sterregels "blocks" en "loop".
  */
-export function finishChallenge(challenge, outcome) {
+export function finishChallenge(challenge, outcome, workspace) {
   const attempt = nextAttempt(challenge);
-  return save(challenge, { ...scoreChallenge(challenge, outcome), attempt });
+  const program = workspace
+    ? { blocks: countBlocks(workspace), loops: countLoops(workspace) }
+    : undefined;
+  return save(challenge, { ...scoreChallenge(challenge, outcome, program), attempt });
 }
 
 function nextAttempt(mission) {

@@ -15,4 +15,7 @@ COMMANDS: dict[str, list[str]] = {
     "turn": ["deg"],
 }
 
+# Regels voor ster 2 en 3 van een eigen level ("stars" in het level); de server gebruikt ze niet.
+STAR_RULES = ("hoops", "coins", "blocks", "loop")
+
 MESSAGE_TYPES = ("run", "stop", "level", "position", "error", "fleet")

@@ -84,11 +84,15 @@ Iedereen werkt met deze formaten. Wijzigingen eerst afspreken in het team.
   { "type": "wall",   "x": 50,  "y": 200, "w": 100, "h": 80, "rot": 0 },
   { "type": "finish", "x": 250, "y": 250, "z": 50, "rot": 90, "lift": 0 },
   { "type": "charger", "x": 20, "y": 20 }
-]}
+],
+  "name": "Rond de muur", "info": "Vlieg rond de muur, niet eroverheen.",
+  "stars": [{ "rule": "hoops" }, { "rule": "blocks", "max": 8 }]
+}
 ```
 Alle afstanden in **cm**, oorsprong (0,0,0) = startplek van de drone.
 Bij de finish is `z` de straal van de ring en `lift` de hoogte van de onderkant van de ring boven de grond (zonder `lift`: 0, de ring staat op de grond). `rot` (hoepel en finish) is de vliegrichting in graden, 0 = +x; zonder `rot` staat de finish op 90.
 Bij een muur is `x, y` het linkeruiteinde, `w` de lengte en `h` de hoogte; `rot` is de richting waarin de muur loopt, in graden, 0 = +x (zonder `rot`: 0).
+`name`, `info` en `stars` zijn optioneel (levels uit de editor): naam, uitleg en de regels voor ster 2 en 3. Ster 1 = door de finish. Regels: `hoops` (alle hoepels), `coins` (alle munten), `blocks` (maximaal `max` blokjes), `loop` (met een herhaal-blok).
 `charger` is de startplek van de drone (zonder `charger`: 20, 20); de drone kijkt daar naar +x.
 
 **Websocket-berichten**
