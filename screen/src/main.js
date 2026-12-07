@@ -45,6 +45,9 @@ let connected = false;
 let test = null; // lopende testvlucht: { program, timer }
 let tested = null; // programma dat veilig getest is en dus naar de drone mag
 let flight = null; // timer zolang de drone vliegt
+let airborne = false; // volgens de laatste positie van de server hangt de drone in de lucht
+// De timer is een schatting, de positie een meting: elk van de twee telt als "vliegt".
+const flying = () => Boolean(flight) || airborne;
 
 // De kaart eerst: zij bepaalt hoeveel hoogte er overblijft voor de blokjes en de wereld.
 const map = createMissionMap($('map'), { onSelect: selectMission });
@@ -56,10 +59,10 @@ const nextMission = () => (mission ? MISSIONS[MISSIONS.indexOf(mission) + 1] : u
 const result = createResultCard({ onNext: () => map.select(nextMission().id) });
 
 function render() {
-  $('test').disabled = Boolean(flight);
-  $('thousand').disabled = Boolean(test) || Boolean(flight);
-  $('fly').disabled = !connected || !tested || Boolean(test) || Boolean(flight);
-  $('map').inert = Boolean(flight); // niet van level wisselen tijdens een vlucht
+  $('test').disabled = flying();
+  $('thousand').disabled = Boolean(test) || flying();
+  $('fly').disabled = !connected || !tested || Boolean(test) || flying();
+  $('map').inert = flying(); // niet van level wisselen tijdens een vlucht
 }
 
 function cancelTest() {
@@ -95,7 +98,7 @@ function readCommands() {
 
 function startTest() {
   const commands = readCommands();
-  if (!commands || flight) return;
+  if (!commands || flying()) return;
   cancelTest();
   tested = null;
   clearTest(world); // paden van de 1000x test weg
@@ -115,7 +118,8 @@ function finishTest(outcome, program) {
     const score = finishAttempt(workspace, mission, missionPassed(mission, level, outcome));
     map.update(score.progress);
     say(problem ?? '');
-    result.show(score, mission, { hasNext: Boolean(nextMission()) });
+    // Het venster blokkeert de STOP-knop: nooit tonen zolang de drone vliegt.
+    if (!flying()) result.show(score, mission, { hasNext: Boolean(nextMission()) });
   } else {
     const finish = outcome.result === 'finish' ? 'Finish gehaald!' : 'Finish niet gehaald.';
     say(`${problem ?? finish} Hoepels: ${outcome.hoops} · munten: ${outcome.coins}`);
@@ -126,7 +130,7 @@ function finishTest(outcome, program) {
 // 1000x test: hetzelfde programma met kleine afwijkingen, enkel in de simulatie (de drone vliegt niet).
 function startThousandTest() {
   const commands = readCommands();
-  if (!commands || flight) return;
+  if (!commands || flying()) return;
   const { runs, summary } = runTest(world, commands);
   if (!mission) {
     say(`${runs}x getest: ${summary}.`);
@@ -153,7 +157,7 @@ function endFlightAfter(ms) {
 function startFlight() {
   const commands = readCommands();
   // Alleen exact het programma dat veilig getest is mag naar de drone.
-  if (!commands || flight || JSON.stringify(commands) !== tested) return;
+  if (!commands || flying() || JSON.stringify(commands) !== tested) return;
   // Altijd eindigen met landen, anders blijft de drone na het programma hangen.
   if (!connection.run(level, [...commands, { cmd: 'land' }])) {
     say('Geen server: niet verstuurd.');
@@ -169,10 +173,17 @@ function startFlight() {
 
 const connection = createConnection({
   onMessage(type, data) {
-    if (type === MESSAGE_TYPES.position) setDronePosition(world, data);
+    if (type === MESSAGE_TYPES.position) {
+      setDronePosition(world, data);
+      if (airborne !== data.z > 0) {
+        airborne = data.z > 0;
+        if (airborne) result.hide();
+        render();
+      }
+    }
     if (type === MESSAGE_TYPES.level) {
       editorLevel = data;
-      if (flight) say('Nieuw level ontvangen: kies na de vlucht "Vrij spel".');
+      if (flying()) say('Nieuw level ontvangen: kies na de vlucht "Vrij spel".');
       else map.select(null);
     }
     // De server weigert onveilige programma's.
@@ -190,6 +201,8 @@ const connection = createConnection({
     $('status').textContent = connected
       ? `Server verbonden${name}`
       : 'Geen server · opnieuw verbinden…';
+    // Zonder verbinding komen er geen posities meer; de timer hieronder neemt het over.
+    if (!connected) airborne = false;
     if (connected) $('warning').hidden = true;
     else if (flight) {
       // De server laat de drone zelf landen als dit scherm wegvalt.
