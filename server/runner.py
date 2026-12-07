@@ -35,12 +35,14 @@ class Runner:
     def __init__(self, drone) -> None:
         self.drone = drone
         self.task: asyncio.Task | None = None
+        self.owner = None  # het scherm (websocket) dat het programma startte
 
     @property
     def busy(self) -> bool:
         return self.task is not None and not self.task.done()
 
-    def start(self, commands: list[dict]) -> None:
+    def start(self, commands: list[dict], owner=None) -> None:
+        self.owner = owner
         self.task = asyncio.create_task(self._run(commands))
 
     async def stop(self) -> None:
