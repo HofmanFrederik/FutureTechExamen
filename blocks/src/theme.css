@@ -1,0 +1,20 @@
+/*
+ * Huisstijl van Drone Academy: wit, simpel, lichtgrijze randen en een lichtblauw accent
+ * in de stijl van de Howest-platformen. Andere delen (screen, editor) kunnen deze
+ * variabelen hergebruiken: import '@drone-academy/blocks' laadt ze automatisch.
+ */
+:root {
+  --da-bg: #ffffff;
+  --da-surface: #f6f8fa;
+  --da-border: #e3e7eb;
+  --da-border-strong: #cdd4db;
+  --da-text: #1d2733;
+  --da-muted: #6a7581;
+  --da-accent: #44c8f5;
+  --da-accent-soft: #e9f8fe;
+  --da-accent-text: #0a7aa8;
+  --da-success: #2f9e5b;
+  --da-star: #f2a516;
+  --da-radius: 8px;
+  --da-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

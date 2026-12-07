@@ -1,8 +1,77 @@
-// Testpagina om /blocks los te ontwikkelen: npm run dev -w blocks
-import { createWorkspace, toCommands } from './index.js';
+// Testpagina om /blocks los te ontwikkelen: npm run dev:blocks
+import {
+  applyMission,
+  countBlocks,
+  countLoops,
+  createCodePanel,
+  createMissionBrief,
+  createMissionMap,
+  createResultCard,
+  createWorkspace,
+  finishAttempt,
+  MISSIONS,
+  onCommandsChange,
+  resetAttempts,
+  resetProgress,
+} from './index.js';
 
 const workspace = createWorkspace(document.getElementById('blockly'));
 const output = document.getElementById('output');
-workspace.addChangeListener(() => {
-  output.textContent = JSON.stringify(toCommands(workspace), null, 2);
+const count = document.getElementById('count');
+const levelOutput = document.getElementById('level');
+const brief = createMissionBrief(document.getElementById('brief'));
+createCodePanel(document.getElementById('code'), workspace);
+
+let current = null;
+
+const map = createMissionMap(document.getElementById('map'), {
+  onSelect(mission) {
+    current = mission;
+    applyMission(workspace, mission);
+    brief.show(mission);
+    levelOutput.textContent = mission ? JSON.stringify(mission.level, null, 2) : '(geen level)';
+  },
 });
+
+const nextMission = () => MISSIONS[MISSIONS.indexOf(current) + 1] ?? null;
+
+const result = createResultCard({
+  // Opnieuw: blokjes laten staan zodat de leerling kan verbeteren.
+  onRetry() {},
+  onNext() {
+    const next = nextMission();
+    if (next) map.select(next.id);
+  },
+});
+
+const show = (commands, error) => {
+  if (error) {
+    output.textContent = `⚠️ ${error.message}`;
+    count.textContent = `${countBlocks(workspace)} blokjes`;
+    return;
+  }
+  output.textContent = JSON.stringify(commands, null, 2);
+  count.textContent = `${countBlocks(workspace)} blokjes · ${countLoops(workspace)} lussen · ${commands.length} commando's`;
+};
+
+onCommandsChange(workspace, show);
+show([], null);
+map.select('eerste-vlucht');
+
+// Testknoppen: resultaat van de missiecheck nabootsen tot #18 klaar is.
+const attempt = (success) => {
+  if (!current) return;
+  const score = finishAttempt(workspace, current, success);
+  map.update(score.progress);
+  result.show(score, current, { hasNext: Boolean(nextMission()) });
+};
+document.getElementById('success').addEventListener('click', () => attempt(true));
+document.getElementById('fail').addEventListener('click', () => attempt(false));
+document.getElementById('reset').addEventListener('click', () => {
+  resetAttempts();
+  map.update(resetProgress());
+  map.select('eerste-vlucht');
+});
+
+// Handig om te testen in de console van de browser.
+window.workspace = workspace;

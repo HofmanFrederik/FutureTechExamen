@@ -2,13 +2,43 @@
 <html lang="nl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Blocks · Drone Academy</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <div id="blockly" style="height: 70vh"></div>
-    <pre id="output"></pre>
+    <div class="page">
+      <nav id="map" aria-label="Missies"></nav>
+      <main class="layout">
+        <div id="brief" class="layout__brief"></div>
+        <div id="blockly" class="layout__workspace"></div>
+        <aside class="panel layout__panel">
+          <div class="panel__section">
+            <h3>Test (tot de missiecheck #18 klaar is)</h3>
+            <div class="buttons">
+              <button type="button" id="success">✓ Simuleer: gelukt</button>
+              <button type="button" id="fail">✗ Simuleer: mislukt</button>
+              <button type="button" id="reset">Voortgang wissen</button>
+            </div>
+          </div>
+          <div class="panel__section">
+            <h3>Jouw code in Python</h3>
+            <div id="code"></div>
+          </div>
+          <div class="panel__section">
+            <p id="count"></p>
+            <details>
+              <summary>Commando-JSON (voor simulatie en drone)</summary>
+              <pre id="output"></pre>
+            </details>
+          </div>
+          <details class="panel__section">
+            <summary>Level-JSON (voor de 3D-wereld)</summary>
+            <pre id="level"></pre>
+          </details>
+        </aside>
+      </main>
+    </div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
