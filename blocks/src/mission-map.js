@@ -85,6 +85,17 @@ export function createMissionMap(container, { onSelect, unlockAll = false }) {
         locked: false,
       }),
     );
+    showSelected();
+  };
+
+  // Op gsm: schuif de gekozen missie in beeld.
+  const showSelected = () => {
+    const card = list.querySelector('.is-selected');
+    if (!card) return;
+    const offset = card.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    if (offset < 0 || offset + card.offsetWidth > list.clientWidth) {
+      list.scrollLeft += offset - 12;
+    }
   };
 
   render();

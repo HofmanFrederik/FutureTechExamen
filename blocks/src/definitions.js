@@ -69,14 +69,14 @@ const BLOCKS = [
   },
   {
     type: 'drone_turn',
-    message0: '🔄 draai %1 %2 graden',
+    message0: 'draai %1 %2 graden',
     args0: [
       {
         type: 'field_dropdown',
         name: 'SIDE',
         options: [
-          ['naar links', 'left'],
-          ['naar rechts', 'right'],
+          ['↺ links', 'left'],
+          ['↻ rechts', 'right'],
         ],
       },
       { type: 'field_number', name: 'DEG', value: 90, min: 1, max: 360, precision: 1 },
@@ -161,7 +161,8 @@ export function buildToolbox(categories = Object.keys(CATEGORIES)) {
   return {
     kind: 'categoryToolbox',
     contents: Object.keys(CATEGORIES)
-      .filter((key) => categories.includes(key))
+      // Geen "Start" in de lijst: dat blok staat er al en je hebt er maar één nodig.
+      .filter((key) => key !== 'start' && categories.includes(key))
       .map((key) => CATEGORIES[key]),
   };
 }

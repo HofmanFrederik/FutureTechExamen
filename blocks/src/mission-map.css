@@ -177,19 +177,20 @@
 }
 
 .da-brief details {
-  padding: 8px 12px;
+  padding: 0 12px;
   border: 1px solid var(--da-border);
   border-radius: var(--da-radius);
   background: var(--da-surface);
 }
 
 .da-brief summary {
+  padding: 10px 0;
   color: var(--da-accent-text);
   font-weight: 600;
   cursor: pointer;
 }
 
 .da-brief details p {
-  margin: 6px 0 0;
+  margin: 0 0 10px;
   color: var(--da-muted);
 }
