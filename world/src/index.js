@@ -108,6 +108,10 @@ export function loadLevel(world, level) {
   world.level = level;
   world.lastPath = null; // an earlier attempt belongs to the old level
   world.ghost.stop();
+  // The player drone waits on the start point, so the kids see where the flight begins.
+  world.player.play([
+    { x: charger.x, y: charger.y, z: 0, yaw: 0, t: 0, led: 'blue', battery: 100 },
+  ]);
 }
 
 /** Vliegt een commandolijst door het geladen level. Geeft {path, result, coins, hoops} terug. */
