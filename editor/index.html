@@ -8,7 +8,37 @@
   </head>
   <body>
     <main id="app">
-      <h1>Level editor</h1>
+      <header>
+        <h1>Level editor</h1>
+        <span id="connection">🔴 geen server</span>
+      </header>
+
+      <svg id="map" aria-label="Bovenaanzicht van de vliegzone"></svg>
+
+      <nav>
+        <button data-add="hoop">🟢<span>Hoepel</span></button>
+        <button data-add="coin">🪙<span>Munt</span></button>
+        <button data-add="lava">🔥<span>Lava</span></button>
+        <button data-add="wall">🧱<span>Muur</span></button>
+        <button data-add="finish">🏁<span>Finish</span></button>
+      </nav>
+
+      <p id="hint">Tik op een knop om iets toe te voegen en sleep het op zijn plek.</p>
+      <section id="panel" hidden>
+        <div class="panel-head">
+          <h2 id="panel-title"></h2>
+          <button id="delete">🗑️ Verwijder</button>
+        </div>
+        <div id="fields"></div>
+      </section>
+
+      <ul id="problems" aria-live="polite"></ul>
+
+      <footer>
+        <button id="clear">Wis alles</button>
+        <button id="send" disabled>Verstuur naar scherm</button>
+      </footer>
+      <p id="status" role="status"></p>
     </main>
     <script type="module" src="./src/main.js"></script>
   </body>

@@ -127,6 +127,8 @@ python3 -m venv server/.venv
 server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-dev.txt
 ```
 
+**Snel starten** (Windows, macOS, Linux): `npm start` installeert wat ontbreekt en start server, grote scherm en editor. Stoppen met Ctrl+C.
+
 **Starten**
 | Commando | Wat |
 |---|---|
